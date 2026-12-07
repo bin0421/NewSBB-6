@@ -310,7 +310,7 @@
 
 ### 009-2 회원 apiKey 추가와 유니크 설정
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/2d351f401e76a37602235571da57da9b91d7f877)**
 - **원인** : 009-1 테스트가 회원마다 서로 다른 apiKey 를 요구한다.
 - **작업**
   - 추가 : `Member.apiKey` — `@Column(unique = true)`, 생성자에서 `UUID.randomUUID().toString()` 으로 발급
@@ -321,3 +321,23 @@
   - username 도 로그인·인증에 쓰는 값이라 겹치면 안 되므로 유니크 제약을 건다. (4강에서 미룬 중복 검사의 DB 쪽 안전장치)
   - 실행 확인 : 시작 로그의 DDL 에 `api_key varchar(255)` 와 `unique (api_key)`, `unique (username)` 제약이 생긴다.
   - 주의 : 이전 단계에서 만든 `db_dev.mv.db` 가 남아 있으면 `ddl-auto: update` 가 기존 회원의 apiKey 를 비워 둔 채 컬럼만 더한다. 로컬 DB 파일을 지우고 다시 실행한다.
+
+### 010-1 apiKey 인증 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 회원마다 apiKey 가 생겼으니 글 작성 요청의 인증 정보를 username·password 대신 apiKey 로 바꾼다. 바뀐 요청 방식을 먼저 테스트에 적는다.
+- **작업**
+  - 수정 : 글 작성 테스트(`t1`)
+    - 이전 : `?username=user2&password=1234`
+    - 이후 : user2 의 apiKey 를 서비스로 읽어 `?apiKey=<키>`
+  - 수정 : 인증 정보 누락 테스트(`t10`)
+    - 이전 : "without username" — `username-NotBlank-must not be blank`
+    - 이후 : "without apiKey" — `apiKey-NotBlank-must not be blank`
+  - 수정 : 인증 실패 테스트(`t11`)
+    - 이전 : "with wrong password" — `401-2`
+    - 이후 : "with wrong apiKey" — 어느 회원에게도 없는 무작위 UUID 로 요청, 401, `401-1`, "존재하지 않는 apiKey 입니다."
+  - 삭제 : "with wrong username" 테스트(`t12`)
+- **설명**
+  - 실패 이유 : 컨트롤러가 아직 `username`, `password` 를 요구하므로 `t1`·`t11` 은 400 이, `t10` 은 `password-NotBlank-... / username-NotBlank-...` 메시지가 나와 실패한다.
+  - 강사 저장소 015 커밋(15강)의 테스트는 user1 의 apiKey 를 쓰고 `t1` 만 바꾼다. 이 저장소는 고정 작성자와 구분되도록 user2 를 쓰고, 누락·실패 테스트도 apiKey 기준으로 바꾼다.
+  - 틀린 apiKey 를 UUID 로 만드는 이유 : 길이 검사(30\~50자)를 통과해야 회원 조회까지 가서 `401-1` 을 확인할 수 있다.
