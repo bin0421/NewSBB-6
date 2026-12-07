@@ -67,7 +67,7 @@
 
 ### 003 회원 엔티티와 샘플 회원 5명
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/a63ae64844cb6facf6e2f1710be7b173b1d9ed7b)**
 - **원인** : 인증은 "요청한 사람이 누구인지" 확인하는 일이다. 로그인하려면 회원가입으로 회원 정보가 먼저 등록돼 있어야 하고, 그러려면 회원 테이블이 있어야 한다.
 - **작업**
   - 추가 : `Member` 엔티티(`username`, `password`, `nickname`), `MemberRepository`, `MemberService`(`count`, `join`)
@@ -79,3 +79,15 @@
   - 회원 id 는 생성 순서대로 system 1, admin 2, user1 3, user2 4, user3 5 이다.
   - 샘플 데이터는 회원 → 글 순으로 만든다. 다음 단계에서 글·댓글 작성자로 회원을 쓰기 때문이다.
   - 아직 username 중복 검사가 없고 비밀번호도 평문으로 저장한다. (강의에서 뒤에 다룬다)
+
+### 004-1 글·댓글 작성자 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 회원이 생겼지만 글·댓글은 누가 썼는지 모른다. 작성 API 로 만든 글·댓글에 작성자가 들어가야 한다는 것을 먼저 테스트로 적는다.
+- **작업**
+  - 수정 : 글 작성 테스트(`ApiV1PostControllerTest.t1`) — 작성된 글의 작성자 username 이 `user1` 인지 검사
+  - 수정 : 댓글 작성 테스트(`ApiV1PostCommentControllerTest.t5`) — 작성된 댓글의 작성자 username 이 `user1` 인지 검사
+- **설명**
+  - 실패 이유 : `Post`, `PostComment` 에 `getAuthor()` 가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
+  - 강의 5강은 인증 전이라 컨트롤러가 작성자를 `user1` 로 고정한다. 그래서 테스트도 `user1` 을 기대한다.
+  - 작성자는 아직 응답(DTO)에 없으므로 응답이 아니라 저장된 엔티티를 서비스로 다시 읽어 검사한다.
