@@ -242,7 +242,7 @@
 
 ### 008-1 인증 실패 401 응답 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/ab1ab5e94a2cc2a15aa22030fd872970c43c8298)**
 - **원인** : 인증에 실패했을 때 응답이 경우마다 다르다. 틀린 비밀번호는 500(스프링 기본 오류), 없는 회원은 404 `404-1` 이다. 둘 다 "인증 실패"이므로 같은 형식(`RsData`)과 401 상태 코드로 응답하게 테스트를 먼저 적는다.
 - **작업**
   - 수정 : 틀린 비밀번호 테스트(`t11`)
@@ -252,3 +252,17 @@
 - **설명**
   - 실패 이유 : `t11` 은 `IllegalArgumentException` 이 처리되지 않아 `ServletException` 으로, `t12` 는 `Status expected:<401> but was:<404>` 로 실패한다.
   - 기대하는 `resultCode`·메시지는 강사 저장소 011 커밋(11강)의 값이다. 이 테스트는 11강의 세 커밋(008-2~008-4)이 모두 들어가야 통과한다.
+
+### 008-2 resultCode 를 담는 서비스 예외 도입 (실패)
+
+- **링크**
+- **원인** : 인증 실패를 같은 형식으로 응답하려면, 예외가 `resultCode` 와 메시지를 함께 실어 날라야 한다. `IllegalArgumentException`, `NoSuchElementException` 은 메시지 하나만 담을 수 있다.
+- **작업**
+  - 추가 : `ServiceException(resultCode, msg)` — `getRsData()` 로 `RsData` 를 만든다
+  - 수정 : `ApiV1PostController.write`
+    - 이전 : 없는 회원 `findByUsername(username).get()`, 틀린 비밀번호 `IllegalArgumentException`
+    - 이후 : 없는 회원 `ServiceException("401-1", "존재하지 않는 회원입니다.")`, 틀린 비밀번호 `ServiceException("401-2", "비밀번호가 일치하지 않습니다.")`
+- **설명**
+  - 강사 저장소 011 커밋(11강)과 같다.
+  - 실패 이유 : 두 경우 모두 `ServiceException` 을 던지지만, 아직 이 예외를 응답으로 바꾸는 곳이 없어 `ServletException: ... ServiceException: 401-2 : 비밀번호가 일치하지 않습니다.` 로 실패한다.
+  - `resultCode` 를 예외에 담는 이유(12강) : 실패 이유마다 코드를 달리 줄 수 있고, 그 앞자리를 HTTP 상태 코드로 쓸 수 있다.
