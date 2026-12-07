@@ -172,7 +172,7 @@
 
 ### 006-2 글 작성 username 파라미터로 작성자 지정
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/bc92e45e510aa8c4543b5e4db1ab3ffe136d2194)**
 - **원인** : 006-1 테스트가 `username` 파라미터로 작성자를 정하라고 요구한다.
 - **작업**
   - 수정 : `ApiV1PostController.write`
@@ -185,3 +185,14 @@
   - 매개변수에 붙인 `@NotBlank`, `@Size` 는 클래스에 `@Validated` 가 있어야 검사된다. 메서드를 부르기 전에 검사하고, 어기면 `ConstraintViolationException` 을 던진다.
   - 실행 확인 : `?username=user2` 로 작성하면 `"authorId":4,"authorName":"유저2"`. `username` 없이 보내면 `ConstraintViolationException` 을 처리하는 곳이 없어 500 이 나온다. (006-3, 006-4 에서 다룬다)
   - 문제 : 다른 사람의 username 만 알면 그 사람인 척(사칭) 글을 쓸 수 있다.
+
+### 006-3 username 누락 응답 테스트 추가 (실패)
+
+- **링크**
+- **원인** : `username` 없이 글을 쓰면 파라미터 검사에서 `ConstraintViolationException` 이 나지만, 처리하는 곳이 없어 500 이 나간다. 본문 검사 실패(`400-1`)와 같은 형식의 응답을 테스트로 먼저 적는다.
+- **작업**
+  - 추가 : 글 작성 테스트 `t10`("글 작성, without username") — 400, `400-1`, `username-NotBlank-must not be blank` 기대
+- **설명**
+  - 실패 이유 : 예외가 처리되지 않고 그대로 올라와 `ServletException: ... ConstraintViolationException: write.username: must not be blank` 로 실패한다.
+  - 강사 저장소 009-2 커밋(9강)에는 테스트가 없다. 이 저장소는 그 커밋이 고치는 동작을 이 테스트로 확인한다.
+  - 메시지 형식은 본문 검사 실패와 같게 `필드-검사이름-기본메시지` 이다. (예: `title-NotBlank-must not be blank`)
