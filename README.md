@@ -255,7 +255,7 @@
 
 ### 008-2 resultCode 를 담는 서비스 예외 도입 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/23aa056c4ea93295a2148ffda6341b39aff13dd9)**
 - **원인** : 인증 실패를 같은 형식으로 응답하려면, 예외가 `resultCode` 와 메시지를 함께 실어 날라야 한다. `IllegalArgumentException`, `NoSuchElementException` 은 메시지 하나만 담을 수 있다.
 - **작업**
   - 추가 : `ServiceException(resultCode, msg)` — `getRsData()` 로 `RsData` 를 만든다
@@ -266,3 +266,14 @@
   - 강사 저장소 011 커밋(11강)과 같다.
   - 실패 이유 : 두 경우 모두 `ServiceException` 을 던지지만, 아직 이 예외를 응답으로 바꾸는 곳이 없어 `ServletException: ... ServiceException: 401-2 : 비밀번호가 일치하지 않습니다.` 로 실패한다.
   - `resultCode` 를 예외에 담는 이유(12강) : 실패 이유마다 코드를 달리 줄 수 있고, 그 앞자리를 HTTP 상태 코드로 쓸 수 있다.
+
+### 008-3 서비스 예외 응답 처리 (실패)
+
+- **링크**
+- **원인** : `ServiceException` 이 처리되지 않고 그대로 올라와 요청이 실패한다.
+- **작업**
+  - 추가 : `GlobalExceptionHandler.handle(ServiceException)` — `ex.getRsData()` 를 본문으로, 상태 코드는 `BAD_REQUEST` 로 응답
+- **설명**
+  - 강사 저장소 011-2 커밋(11강)과 같다.
+  - 실패 이유 : 본문(`401-1`, `401-2` 와 메시지)은 맞게 나오지만 상태 코드를 400 으로 고정해서 `Status expected:<401> but was:<400>` 로 실패한다.
+  - 정상 응답은 `ResponseAspect` 가 `resultCode` 로 상태 코드를 맞추지만, 예외 처리 메서드는 `RsData` 를 바로 돌려주지 않고 `ResponseEntity` 로 감싸므로 그 대상이 아니다.
