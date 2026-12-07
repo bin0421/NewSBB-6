@@ -160,7 +160,7 @@
 
 ### 006-1 글 작성 username 파라미터 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/81f63c80cc0ec801f6257ffd8eef4be9d4de5a87)**
 - **원인** : 글 작성자가 `user1` 로 고정돼 있어 누가 요청해도 user1 의 글이 된다. 요청에 "나는 누구다"라는 정보(신분증)를 담아 보내게 해야 한다. 먼저 username 파라미터로 작성자를 정하는 테스트를 적는다.
 - **작업**
   - 수정 : 글 작성 테스트(`t1`)
@@ -169,3 +169,19 @@
 - **설명**
   - 실패 이유 : 컨트롤러가 아직 `username` 파라미터를 받지 않고 작성자를 user1 로 고정하므로 `expected: "user2" but was: "user1"` 로 실패한다.
   - 강사 저장소 009 커밋(9강)의 테스트는 `username=user1` 을 쓴다. 고정 작성자와 같은 user1 이면 구현 전에도 통과하므로 user2 로 바꿔 파라미터가 실제로 쓰이는지 확인한다.
+
+### 006-2 글 작성 username 파라미터로 작성자 지정
+
+- **링크**
+- **원인** : 006-1 테스트가 `username` 파라미터로 작성자를 정하라고 요구한다.
+- **작업**
+  - 수정 : `ApiV1PostController.write`
+    - 이전 : `write(reqBody)` — 작성자 `user1` 고정
+    - 이후 : `write(reqBody, @NotBlank @Size(min = 2, max = 30) String username)` — `memberService.findByUsername(username)` 으로 작성자 지정
+  - 추가 : `ApiV1PostController` 에 `@Validated`
+- **설명**
+  - 강사 저장소 009 커밋(9강)과 같다. 006-1 테스트가 통과한다.
+  - `@RequestParam` 을 붙이지 않은 단순 타입 매개변수는 같은 이름의 요청 파라미터(`?username=`)로 채워지고, 없으면 `null` 이다.
+  - 매개변수에 붙인 `@NotBlank`, `@Size` 는 클래스에 `@Validated` 가 있어야 검사된다. 메서드를 부르기 전에 검사하고, 어기면 `ConstraintViolationException` 을 던진다.
+  - 실행 확인 : `?username=user2` 로 작성하면 `"authorId":4,"authorName":"유저2"`. `username` 없이 보내면 `ConstraintViolationException` 을 처리하는 곳이 없어 500 이 나온다. (006-3, 006-4 에서 다룬다)
+  - 문제 : 다른 사람의 username 만 알면 그 사람인 척(사칭) 글을 쓸 수 있다.
