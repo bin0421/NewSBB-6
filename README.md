@@ -280,7 +280,7 @@
 
 ### 008-4 서비스 예외 응답 코드를 resultCode 로 설정
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/d55d092f3cda1607ddfadc0edc6e4aed5e6e711d)**
 - **원인** : 008-3 의 서비스 예외 응답이 `resultCode` 와 상관없이 400 으로 나간다.
 - **작업**
   - 수정 : `GlobalExceptionHandler.handle(ServiceException)`
@@ -294,3 +294,16 @@
   - `@RestControllerAdvice` 는 `@ControllerAdvice` + `@ResponseBody` 라서, `ResponseEntity` 로 감싸지 않고 돌려준 `RsData` 도 JSON 본문이 된다.
   - 실행 확인 : 틀린 비밀번호 → `401` / `401-2`, 없는 회원 → `401` / `401-1`. 두 실패가 같은 형식으로 나간다.
   - 남은 문제 : 요청마다 username·password 를 보내야 하고, 클라이언트가 그것을 저장해 둬야 한다. 개인정보가 매 요청 네트워크로 오가는 것도 좋지 않다(13강 총정리).
+
+### 009-1 회원 apiKey 테스트 추가 (실패)
+
+- **링크**
+- **원인** : username·password 를 매 요청에 보내고 클라이언트에 저장해 두는 것은 보안상 좋지 않다(13강). 그 대신 쓸 인증 정보로 회원마다 고유한 apiKey 가 필요하다. 회원에게 apiKey 가 발급되는지 먼저 테스트로 적는다.
+- **작업**
+  - 추가 : `MemberServiceTest`
+    - `t1` 샘플 회원 5명의 apiKey 가 비어 있지 않고 서로 다른지 검사
+    - `t2` 새로 가입한 회원에게도 apiKey 가 발급되는지 검사
+- **설명**
+  - 실패 이유 : `Member.getApiKey()` 가 없어 테스트 컴파일이 실패한다. (`invalid method reference`, `cannot find symbol`)
+  - 강사 저장소 014 커밋(14강)에는 테스트가 없다. apiKey 는 회원을 구분하는 신분증 역할을 하므로 회원마다 달라야 한다는 점을 테스트로 확인한다.
+  - 회원 서비스만 검사하므로 `MockMvc` 없이 `@SpringBootTest` + `test` 프로필로 돌린다.
