@@ -37,7 +37,7 @@
 
 ### 001 프로젝트 생성
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/7d2e0ac41a0122a4f4da6eb7585e9fe1c98eb476)**
 - **원인** : 아무것도 없는 저장소에서 시작하므로 실행할 수 있는 스프링부트 프로젝트가 필요하다.
 - **작업**
   - 추가 : Spring Initializr 뼈대 — `build.gradle.kts`(Spring Boot 4.2.0, Java 25, Spring Web MVC, Lombok, DevTools), `settings.gradle.kts`, Gradle Wrapper 9.8.2
@@ -46,3 +46,21 @@
 - **설명**
   - 강사 저장소 001 커밋과 같은 내용이다. 단, 강사 커밋에 함께 들어간 로컬 DB 파일 `db_dev.mv.db` 는 넣지 않았다. (강사 저장소는 002 에서 이 파일을 지운다)
   - `.gitattributes` 로 `gradlew` 는 LF, `*.bat` 는 CRLF, `*.jar` 는 바이너리로 고정해 Windows 에서도 줄바꿈이 섞이지 않게 한다.
+
+### 002 기반 프로젝트 글·댓글 API 가져오기
+
+- **링크**
+- **원인** : 인증을 붙일 대상인 글·댓글 API 가 없다. 강의는 이전 강의(스프링부트, REST API)의 결과물을 그대로 가져와 시작한다.
+- **작업**
+  - 추가 : 글 API `ApiV1PostController`(`/api/v1/posts` 다건·단건 조회, 작성, 수정, 삭제), 댓글 API `ApiV1PostCommentController`(`/api/v1/posts/{postId}/comments`)
+  - 추가 : `Post`, `PostComment`, `PostDto`, `PostCommentDto`, `PostRepository`, `PostService`
+  - 추가 : `BaseEntity`, `RsData`, `ResponseAspect`, `GlobalExceptionHandler`, `BaseInitData`(샘플 글 3개·댓글 5개), `SpringDocConfig`, `WebMvcConfig`(CORS), `HomeController`
+  - 추가 : `application-dev.yaml`(파일 H2), `application-test.yaml`(메모리 H2), 글·댓글 컨트롤러 테스트
+  - 수정 : `build.gradle.kts` — JPA, Validation, H2, H2 콘솔, springdoc 의존성 추가, description `NewSBB`, 들여쓰기를 탭으로
+  - 수정 : `BackApplication` 에 `@EnableJpaAuditing`, `application.yaml` 에 dev 프로필·JPA·로그 설정, `.gitignore` 에 로컬 DB 파일
+  - 삭제 : `BackApplicationTests`
+- **설명**
+  - 강사 저장소 002 커밋과 같은 트리다. 강사는 기반 프로젝트 [jhs512/p-14172-2](https://github.com/jhs512/p-14172-2) 의 태그 `068` 을 임시 브랜치에 병합한 뒤 `--squash` 로 한 커밋으로 합쳤다. 이 저장소는 그 결과 트리를 그대로 가져왔고, description 만 `NewSBB` 로 바꿨다.
+  - Gradle Wrapper 는 001 의 것(9.8.2)을 유지한다.
+  - 응답은 `RsData(resultCode, msg, data)` 로 감싸고, `ResponseAspect` 가 `resultCode` 앞자리(`201-1` → 201)를 HTTP 상태 코드로 설정한다.
+  - 테스트는 `test` 프로필(메모리 DB)에서 `@SpringBootTest` + `MockMvc` 로 돌고, `@Transactional` 로 테스트마다 롤백된다. 글 9개, 댓글 5개 테스트가 통과한다.
