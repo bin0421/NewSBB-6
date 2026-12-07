@@ -188,7 +188,7 @@
 
 ### 006-3 username 누락 응답 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/0a88d62df5d9528a5c2fa50a8bece44e7b438e58)**
 - **원인** : `username` 없이 글을 쓰면 파라미터 검사에서 `ConstraintViolationException` 이 나지만, 처리하는 곳이 없어 500 이 나간다. 본문 검사 실패(`400-1`)와 같은 형식의 응답을 테스트로 먼저 적는다.
 - **작업**
   - 추가 : 글 작성 테스트 `t10`("글 작성, without username") — 400, `400-1`, `username-NotBlank-must not be blank` 기대
@@ -196,3 +196,16 @@
   - 실패 이유 : 예외가 처리되지 않고 그대로 올라와 `ServletException: ... ConstraintViolationException: write.username: must not be blank` 로 실패한다.
   - 강사 저장소 009-2 커밋(9강)에는 테스트가 없다. 이 저장소는 그 커밋이 고치는 동작을 이 테스트로 확인한다.
   - 메시지 형식은 본문 검사 실패와 같게 `필드-검사이름-기본메시지` 이다. (예: `title-NotBlank-must not be blank`)
+
+### 006-4 파라미터 검증 실패 응답 처리
+
+- **링크**
+- **원인** : 006-3 테스트가 파라미터 검사 실패를 400 응답으로 바꾸라고 요구한다.
+- **작업**
+  - 추가 : `GlobalExceptionHandler.handle(ConstraintViolationException)` — 400, `400-1`, 위반 내용을 `필드-검사이름-메시지` 로 정렬해 줄바꿈으로 연결
+- **설명**
+  - 강사 저장소 009-2 커밋(9강)과 같다. 006-3 테스트가 통과한다.
+  - 필드 이름은 위반 경로 `write.username` 에서 메서드 이름 뒤 부분(`username`)을 쓴다.
+  - 검사 이름은 메시지 템플릿 `{jakarta.validation.constraints.NotBlank.message}` 를 `.` 으로 나눈 뒤 끝에서 두 번째 조각(`NotBlank`)을 쓴다.
+  - 기본 메시지는 실행 환경의 언어를 따른다. 테스트에서는 `must not be blank`, 한국어 환경에서 실행하면 `공백일 수 없습니다` 가 나온다.
+  - 실행 확인 : `username` 없이 작성하면 `400` / `"msg":"username-NotBlank-공백일 수 없습니다"`
