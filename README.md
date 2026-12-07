@@ -82,7 +82,7 @@
 
 ### 004-1 글·댓글 작성자 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/afcbd6407d247d85bd617116a22a055e792a8893)**
 - **원인** : 회원이 생겼지만 글·댓글은 누가 썼는지 모른다. 작성 API 로 만든 글·댓글에 작성자가 들어가야 한다는 것을 먼저 테스트로 적는다.
 - **작업**
   - 수정 : 글 작성 테스트(`ApiV1PostControllerTest.t1`) — 작성된 글의 작성자 username 이 `user1` 인지 검사
@@ -91,3 +91,20 @@
   - 실패 이유 : `Post`, `PostComment` 에 `getAuthor()` 가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
   - 강의 5강은 인증 전이라 컨트롤러가 작성자를 `user1` 로 고정한다. 그래서 테스트도 `user1` 을 기대한다.
   - 작성자는 아직 응답(DTO)에 없으므로 응답이 아니라 저장된 엔티티를 서비스로 다시 읽어 검사한다.
+
+### 004-2 글·댓글 작성자 추가
+
+- **링크**
+- **원인** : 004-1 테스트가 글·댓글의 작성자를 요구하지만 엔티티에 작성자 필드가 없다.
+- **작업**
+  - 추가 : `Post.author`, `PostComment.author` — `@ManyToOne(fetch = LAZY) Member`
+  - 추가 : `MemberRepository.findByUsername`, `MemberService.findByUsername`
+  - 수정 : 작성자를 받도록 생성 메서드 변경
+    - 이전 : `new Post(title, content)`, `post.addComment(content)`, `postService.write(title, content)`, `postService.writeComment(post, content)`
+    - 이후 : `new Post(author, title, content)`, `post.addComment(author, content)`, `postService.write(author, title, content)`, `postService.writeComment(author, post, content)`
+  - 수정 : 글·댓글 작성 컨트롤러 — `memberService.findByUsername("user1")` 로 찾은 회원을 작성자로 지정
+  - 수정 : `BaseInitData.work2()` — 샘플 글·댓글에 작성자 지정 (글 1·2 user1, 글 3 user2, 댓글 1-1·1-2 user1, 1-3 user2, 2-1·2-2 user3)
+- **설명**
+  - 강사 저장소 005 커밋(5강)과 같다. 004-1 테스트가 통과한다.
+  - 아직 요청자를 알 방법이 없어서 컨트롤러는 작성자를 임시로 `user1` 로 고정한다. 다음 단계들에서 요청자를 확인하는 방법을 차례로 바꾼다.
+  - 작성자 연관관계는 처음부터 `LAZY` 로 둔다. 글·댓글을 읽을 때마다 회원까지 함께 조회하지 않고, 작성자를 실제로 쓸 때 조회한다.
