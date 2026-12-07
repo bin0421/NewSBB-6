@@ -269,11 +269,28 @@
 
 ### 008-3 서비스 예외 응답 처리 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/efae2b9ebb54f6df65e73fc1af8a0c2d41acd305)**
 - **원인** : `ServiceException` 이 처리되지 않고 그대로 올라와 요청이 실패한다.
 - **작업**
   - 추가 : `GlobalExceptionHandler.handle(ServiceException)` — `ex.getRsData()` 를 본문으로, 상태 코드는 `BAD_REQUEST` 로 응답
 - **설명**
   - 강사 저장소 011-2 커밋(11강)과 같다.
   - 실패 이유 : 본문(`401-1`, `401-2` 와 메시지)은 맞게 나오지만 상태 코드를 400 으로 고정해서 `Status expected:<401> but was:<400>` 로 실패한다.
-  - 정상 응답은 `ResponseAspect` 가 `resultCode` 로 상태 코드를 맞추지만, 예외 처리 메서드는 `RsData` 를 바로 돌려주지 않고 `ResponseEntity` 로 감싸므로 그 대상이 아니다.
+  - 정상 응답은 `ResponseAspect` 가 `resultCode` 로 상태 코드를 맞춘다. 하지만 이 애스펙트는 컨트롤러의 요청 매핑 메서드에만 걸리므로 `@ControllerAdvice` 의 예외 처리 메서드에는 적용되지 않는다.
+
+### 008-4 서비스 예외 응답 코드를 resultCode 로 설정
+
+- **링크**
+- **원인** : 008-3 의 서비스 예외 응답이 `resultCode` 와 상관없이 400 으로 나간다.
+- **작업**
+  - 수정 : `GlobalExceptionHandler.handle(ServiceException)`
+    - 이전 : `ResponseEntity<RsData<Void>>` 를 `BAD_REQUEST` 로 반환
+    - 이후 : `HttpServletResponse` 를 받아 `response.setStatus(rsData.statusCode())` 후 `RsData<Void>` 반환
+  - 수정 : `GlobalExceptionHandler` 의 `@ControllerAdvice` → `@RestControllerAdvice`
+  - 수정 : README 008-3 설명 — `ResponseAspect` 가 예외 처리 메서드에 적용되지 않는 이유를 바로잡음
+- **설명**
+  - 강사 저장소 011-3 커밋(11강)과 같다. 008-1 테스트가 통과한다.
+  - `RsData` 는 `resultCode` 앞자리로 `statusCode` 를 계산해 두므로(`401-2` → 401), 그 값으로 응답 상태를 직접 정한다. 같은 401 안에서 실패 이유는 `401-1`, `401-2` 로 구분한다.
+  - `@RestControllerAdvice` 는 `@ControllerAdvice` + `@ResponseBody` 라서, `ResponseEntity` 로 감싸지 않고 돌려준 `RsData` 도 JSON 본문이 된다.
+  - 실행 확인 : 틀린 비밀번호 → `401` / `401-2`, 없는 회원 → `401` / `401-1`. 두 실패가 같은 형식으로 나간다.
+  - 남은 문제 : 요청마다 username·password 를 보내야 하고, 클라이언트가 그것을 저장해 둬야 한다. 개인정보가 매 요청 네트워크로 오가는 것도 좋지 않다(13강 총정리).
