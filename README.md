@@ -1,0 +1,48 @@
+# NewSBB-6
+
+스프링부트 글·댓글 REST API 에 회원을 더하고, 글 작성 요청의 파라미터(username·password, 그다음 apiKey)로 요청자를 인증하는 과정을 테스트를 먼저 쓰는 TDD 로 작은 단계마다 커밋하며 만드는 저장소.
+
+- 참고 : [강의 설명 1\~17강](https://www.slog.gg/p/14181), 강사 저장소 [jhs512/p-14181-2](https://github.com/jhs512/p-14181-2) (커밋 `001~015`)
+- 진행 방식
+  - 강사 저장소의 커밋 순서를 따르되, 기능이 바뀌는 단계는 테스트를 먼저 커밋(실패)하고 구현을 커밋(통과)한다.
+  - 커밋이 있는 강의만 단계 번호를 매긴다. 설명만 있는 강의(3, 8, 12, 13, 16, 17강)는 단계로 만들지 않는다.
+- 단계 번호 : 세 자리 번호 001, 002 ... / 한 강의 안의 커밋은 하위 번호 `-1`, `-2` ...
+  - 제목 끝의 `(실패)` 는 테스트가 실패하는 상태로 커밋했다는 뜻이다.
+- 진행 기록·결정 사항 : [NewSBB-6.txt](NewSBB-6.txt)
+
+## 개발 환경
+
+| 항목 | 버전 |
+|---|---|
+| JDK | 25 (Temurin 25.0.5) |
+| Spring Boot | 4.2.0 |
+| Gradle | 9.8.2 (Kotlin DSL) |
+| DB | H2 (dev : 파일 `./db_dev`, test : 메모리) |
+| API 문서 | springdoc-openapi 3.2.0 |
+| 테스트 | JUnit 5, MockMvc |
+
+## 실행 방법
+
+- 실행 : `./gradlew bootRun` 후 `http://localhost:8080` (API 문서 : `/swagger-ui/index.html`)
+- 테스트 : `./gradlew test`
+
+## 개발 일지
+
+각 단계는 다음 형식으로 적는다.
+
+- **링크** : 단어 "링크"를 누르면 해당 커밋 페이지로 이동해 직전 단계와의 코드 변경(diff)을 볼 수 있다
+- **원인** : 이 단계가 필요한 이유 (발견한 문제나 개선점)
+- **작업** : 추가·수정·삭제한 기능, 클래스, 메서드, 파일
+- **설명** : 작업의 구현 방식과 동작 원리 (작업에 적은 내용은 반복하지 않는다)
+
+### 001 프로젝트 생성
+
+- **링크**
+- **원인** : 아무것도 없는 저장소에서 시작하므로 실행할 수 있는 스프링부트 프로젝트가 필요하다.
+- **작업**
+  - 추가 : Spring Initializr 뼈대 — `build.gradle.kts`(Spring Boot 4.2.0, Java 25, Spring Web MVC, Lombok, DevTools), `settings.gradle.kts`, Gradle Wrapper 9.8.2
+  - 추가 : `BackApplication`, `BackApplicationTests`(`contextLoads`), `application.yaml`
+  - 추가 : `.gitignore`, `.gitattributes`, `README.md`, `NewSBB-6.txt`
+- **설명**
+  - 강사 저장소 001 커밋과 같은 내용이다. 단, 강사 커밋에 함께 들어간 로컬 DB 파일 `db_dev.mv.db` 는 넣지 않았다. (강사 저장소는 002 에서 이 파일을 지운다)
+  - `.gitattributes` 로 `gradlew` 는 LF, `*.bat` 는 CRLF, `*.jar` 는 바이너리로 고정해 Windows 에서도 줄바꿈이 섞이지 않게 한다.
