@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultHandlers.print;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -37,7 +38,7 @@ public class ApiV1PostControllerTest {
     void t1() throws Exception {
         ResultActions resultActions = mvc
                 .perform(
-                        post("/api/v1/posts?username=user2")
+                        post("/api/v1/posts?username=user2&password=1234")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
@@ -152,7 +153,7 @@ public class ApiV1PostControllerTest {
     void t10() throws Exception {
         ResultActions resultActions = mvc
                 .perform(
-                        post("/api/v1/posts")
+                        post("/api/v1/posts?password=1234")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
@@ -169,6 +170,25 @@ public class ApiV1PostControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.resultCode").value("400-1"))
                 .andExpect(jsonPath("$.msg").value("username-NotBlank-must not be blank"));
+    }
+
+    @Test
+    @DisplayName("글 작성, with wrong password")
+    void t11() {
+        assertThatThrownBy(
+                () -> mvc
+                        .perform(
+                                post("/api/v1/posts?username=user2&password=wrong-password")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content("""
+                                                {
+                                                    "title": "제목",
+                                                    "content": "내용"
+                                                }
+                                                """)
+                        )
+                        .andDo(print())
+        ).hasMessageContaining("비밀번호가 일치하지 않습니다.");
     }
 
 
