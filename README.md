@@ -137,7 +137,7 @@
 
 ### 005-3 댓글 응답 작성자·글 번호 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/8e5a1737f51da844af7b2fb11149eededbe4e639)**
 - **원인** : 댓글 응답에도 작성자가 없고, 댓글만 따로 받았을 때 어느 글의 댓글인지도 알 수 없다. 응답 스펙을 먼저 테스트에 적는다.
 - **작업**
   - 수정 : 댓글 단건조회·다건조회·작성 테스트(`t1`, `t2`, `t5`) — 응답의 `authorId`, `authorName`, `postId` 검사
@@ -145,3 +145,15 @@
   - 실패 이유 : 컴파일은 되지만 댓글 응답에 해당 필드가 없어 세 테스트가 `No value at JSON path "$.authorId"` 로 실패한다.
   - 강사 저장소 007 커밋(7강)의 댓글 테스트 부분이다.
   - 글도 id 만 넣는다(`postId`). 글 제목·내용까지 넣으면 댓글 응답이 커지고, 필요하면 글 API 로 따로 조회하면 된다(8강).
+
+### 005-4 댓글 응답에 작성자 번호·이름과 글 번호 추가
+
+- **링크**
+- **원인** : 005-3 테스트가 댓글 응답에 `authorId`, `authorName`, `postId` 를 요구한다.
+- **작업**
+  - 수정 : `PostCommentDto`
+    - 이전 : `id, createDate, modifyDate, content`
+    - 이후 : `id, createDate, modifyDate, authorId, authorName, postId, content`
+- **설명**
+  - 강사 저장소 006-2 커밋(6강)과 같다. 005-3 테스트가 통과한다.
+  - 실행 확인 : `GET /api/v1/posts/2/comments/4` → `"authorId":5,"authorName":"유저3","postId":2` (8강의 "적당한 DTO 결과" 예시와 같은 모양)
