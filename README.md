@@ -344,7 +344,7 @@
 
 ### 010-2 apiKey 파라미터로 글 작성 인증
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/ce7642315d2880d6adca135ef6d0935aac043836)**
 - **원인** : 010-1 테스트가 글 작성 시 apiKey 로 작성자를 확인하라고 요구한다.
 - **작업**
   - 추가 : `MemberRepository.findByApiKey`, `MemberService.findByApiKey`
