@@ -148,7 +148,7 @@
 
 ### 005-4 댓글 응답에 작성자 번호·이름과 글 번호 추가
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/d5a67e1d43371bec9cfaa2eb97671a79c2d14910)**
 - **원인** : 005-3 테스트가 댓글 응답에 `authorId`, `authorName`, `postId` 를 요구한다.
 - **작업**
   - 수정 : `PostCommentDto`
@@ -157,3 +157,15 @@
 - **설명**
   - 강사 저장소 006-2 커밋(6강)과 같다. 005-3 테스트가 통과한다.
   - 실행 확인 : `GET /api/v1/posts/2/comments/4` → `"authorId":5,"authorName":"유저3","postId":2` (8강의 "적당한 DTO 결과" 예시와 같은 모양)
+
+### 006-1 글 작성 username 파라미터 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 글 작성자가 `user1` 로 고정돼 있어 누가 요청해도 user1 의 글이 된다. 요청에 "나는 누구다"라는 정보(신분증)를 담아 보내게 해야 한다. 먼저 username 파라미터로 작성자를 정하는 테스트를 적는다.
+- **작업**
+  - 수정 : 글 작성 테스트(`t1`)
+    - 이전 : `POST /api/v1/posts`, 작성자 `user1` 기대
+    - 이후 : `POST /api/v1/posts?username=user2`, 작성자 `user2` 기대
+- **설명**
+  - 실패 이유 : 컨트롤러가 아직 `username` 파라미터를 받지 않고 작성자를 user1 로 고정하므로 `expected: "user2" but was: "user1"` 로 실패한다.
+  - 강사 저장소 009 커밋(9강)의 테스트는 `username=user1` 을 쓴다. 고정 작성자와 같은 user1 이면 구현 전에도 통과하므로 user2 로 바꿔 파라미터가 실제로 쓰이는지 확인한다.

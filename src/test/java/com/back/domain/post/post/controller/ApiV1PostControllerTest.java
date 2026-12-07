@@ -37,7 +37,7 @@ public class ApiV1PostControllerTest {
     void t1() throws Exception {
         ResultActions resultActions = mvc
                 .perform(
-                        post("/api/v1/posts")
+                        post("/api/v1/posts?username=user2")
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
@@ -64,7 +64,7 @@ public class ApiV1PostControllerTest {
                 .andExpect(jsonPath("$.data.title").value("제목"))
                 .andExpect(jsonPath("$.data.content").value("내용"));
 
-        assertThat(post.getAuthor().getUsername()).isEqualTo("user1");
+        assertThat(post.getAuthor().getUsername()).isEqualTo("user2");
     }
 
     @Test
