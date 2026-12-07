@@ -111,7 +111,7 @@
 
 ### 005-1 글 응답 작성자 정보 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/afe04afe1b381f34eba7ea6a93d4566283d923fe)**
 - **원인** : 작성자가 저장되지만 글 응답에는 작성자가 없어 API 를 쓰는 쪽(프론트엔드)이 누가 쓴 글인지 알 수 없다. 응답 스펙이 바뀌므로 먼저 테스트에 적는다.
 - **작업**
   - 수정 : 글 작성·단건조회·다건조회 테스트(`t1`, `t4`, `t5`) — 응답의 `authorId`, `authorName` 이 작성자의 id·이름과 같은지 검사
@@ -119,3 +119,18 @@
   - 실패 이유 : 작성자 이름을 돌려줄 `Member.getName()` 이 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
   - 강사 저장소에서는 응답을 먼저 바꾸고(6강, 006) 테스트를 나중에 고친다(7강, 007). 이 저장소는 007 의 글 테스트 부분을 먼저 커밋한다.
   - 작성자 엔티티를 통째로 넣지 않고 id 와 이름만 넣는다. DTO 에는 꼭 필요한 데이터만 담는다(최소 공개 원칙, 8강). 회원을 통째로 내보내면 비밀번호 같은 정보까지 나갈 수 있다.
+
+### 005-2 글 응답에 작성자 번호·이름 추가
+
+- **링크**
+- **원인** : 005-1 테스트가 글 응답에 `authorId`, `authorName` 을 요구한다.
+- **작업**
+  - 추가 : `Member.getName()` — `nickname` 을 돌려준다
+  - 수정 : `PostDto`
+    - 이전 : `id, createDate, modifyDate, title, content`
+    - 이후 : `id, createDate, modifyDate, authorId, authorName, title, content`
+- **설명**
+  - 강사 저장소 006 커밋(6강)과 같다. 005-1 테스트가 통과한다.
+  - 응답에서는 `nickname` 대신 `name` 이라는 이름을 쓴다. `getName()` 이 실제로 어떤 필드를 돌려줄지는 회원 엔티티 안에서만 정하면 된다.
+  - 작성자가 `LAZY` 라서 DTO 를 만들 때 `post.getAuthor().getName()` 을 호출하는 순간 회원을 조회한다. 컨트롤러 메서드가 `@Transactional` 이라 이 시점에 조회할 수 있다.
+  - 실행 확인 : `GET /api/v1/posts/3` → `"authorId":4,"authorName":"유저2"`
