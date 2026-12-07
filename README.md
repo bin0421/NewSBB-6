@@ -324,7 +324,7 @@
 
 ### 010-1 apiKey 인증 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/005dabf0f51f11c0a41db9be787d7c58ff76656c)**
 - **원인** : 회원마다 apiKey 가 생겼으니 글 작성 요청의 인증 정보를 username·password 대신 apiKey 로 바꾼다. 바뀐 요청 방식을 먼저 테스트에 적는다.
 - **작업**
   - 수정 : 글 작성 테스트(`t1`)
@@ -341,3 +341,24 @@
   - 실패 이유 : 컨트롤러가 아직 `username`, `password` 를 요구하므로 `t1`·`t11` 은 400 이, `t10` 은 `password-NotBlank-... / username-NotBlank-...` 메시지가 나와 실패한다.
   - 강사 저장소 015 커밋(15강)의 테스트는 user1 의 apiKey 를 쓰고 `t1` 만 바꾼다. 이 저장소는 고정 작성자와 구분되도록 user2 를 쓰고, 누락·실패 테스트도 apiKey 기준으로 바꾼다.
   - 틀린 apiKey 를 UUID 로 만드는 이유 : 길이 검사(30\~50자)를 통과해야 회원 조회까지 가서 `401-1` 을 확인할 수 있다.
+
+### 010-2 apiKey 파라미터로 글 작성 인증
+
+- **링크**
+- **원인** : 010-1 테스트가 글 작성 시 apiKey 로 작성자를 확인하라고 요구한다.
+- **작업**
+  - 추가 : `MemberRepository.findByApiKey`, `MemberService.findByApiKey`
+  - 수정 : `ApiV1PostController.write`
+    - 이전 : `write(reqBody, username, password)` — 없는 회원 `401-1`, 틀린 비밀번호 `401-2`
+    - 이후 : `write(reqBody, @NotBlank @Size(min = 30, max = 50) String apiKey)` — 없는 apiKey 면 `ServiceException("401-1", "존재하지 않는 apiKey 입니다.")`
+- **설명**
+  - 강사 저장소 015 커밋(15강)과 같다. 010-1 테스트를 포함해 모든 테스트(글 11개, 댓글 5개, 회원 2개)가 통과한다.
+  - apiKey 하나가 "누구인지"와 "본인인지"를 함께 증명한다. 회원마다 다른 추측하기 어려운 값이라 비밀번호 비교가 따로 필요 없다.
+  - 실행 확인 (user2 의 apiKey 는 H2 DB 에서 읽음)
+    - user2 의 apiKey → `201` / `"authorName":"유저2"`
+    - 없는 apiKey → `401` / `401-1` "존재하지 않는 apiKey 입니다."
+    - apiKey 없이(예전 방식 `?username=user2&password=1234` 포함) → `400` / `apiKey-NotBlank-...`
+  - 해결된 것 : 요청마다 username·password 대신 apiKey 를 보내고, 클라이언트도 apiKey 만 저장한다. apiKey 가 새도 비밀번호가 새는 것보다는 피해가 작다.
+  - 남은 문제
+    - apiKey 를 빼앗기면 여전히 사칭할 수 있다. 탈취가 더 어려워진 것이 아니라 피해 규모가 작아졌을 뿐이다(16강).
+    - 사용자는 apiKey 를 외워 쓸 수 없다. 뒤의 강의에서 username·password 로 로그인하면 apiKey 를 받는 구조로 바꾼다(17강).
