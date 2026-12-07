@@ -49,7 +49,7 @@
 
 ### 002 기반 프로젝트 글·댓글 API 가져오기
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/ef3d2451bb38bc5abb3b6d129d7cdf15e8ad498c)**
 - **원인** : 인증을 붙일 대상인 글·댓글 API 가 없다. 강의는 이전 강의(스프링부트, REST API)의 결과물을 그대로 가져와 시작한다.
 - **작업**
   - 추가 : 글 API `ApiV1PostController`(`/api/v1/posts` 다건·단건 조회, 작성, 수정, 삭제), 댓글 API `ApiV1PostCommentController`(`/api/v1/posts/{postId}/comments`)
@@ -64,3 +64,18 @@
   - Gradle Wrapper 는 001 의 것(9.8.2)을 유지한다.
   - 응답은 `RsData(resultCode, msg, data)` 로 감싸고, `ResponseAspect` 가 `resultCode` 앞자리(`201-1` → 201)를 HTTP 상태 코드로 설정한다.
   - 테스트는 `test` 프로필(메모리 DB)에서 `@SpringBootTest` + `MockMvc` 로 돌고, `@Transactional` 로 테스트마다 롤백된다. 글 9개, 댓글 5개 테스트가 통과한다.
+
+### 003 회원 엔티티와 샘플 회원 5명
+
+- **링크**
+- **원인** : 인증은 "요청한 사람이 누구인지" 확인하는 일이다. 로그인하려면 회원가입으로 회원 정보가 먼저 등록돼 있어야 하고, 그러려면 회원 테이블이 있어야 한다.
+- **작업**
+  - 추가 : `Member` 엔티티(`username`, `password`, `nickname`), `MemberRepository`, `MemberService`(`count`, `join`)
+  - 수정 : `BaseInitData`
+    - 이전 : `work1()` 에서 샘플 글·댓글 생성
+    - 이후 : `work1()` 샘플 회원 5명(system, admin, user1, user2, user3, 비밀번호 1234) / `work2()` 샘플 글·댓글 / `work3()` 빈 메서드
+- **설명**
+  - 강사 저장소 004 커밋(4강)과 같다. 회원이 생기기만 하고 API 응답은 바뀌지 않으므로 테스트 없이 한 커밋으로 둔다.
+  - 회원 id 는 생성 순서대로 system 1, admin 2, user1 3, user2 4, user3 5 이다.
+  - 샘플 데이터는 회원 → 글 순으로 만든다. 다음 단계에서 글·댓글 작성자로 회원을 쓰기 때문이다.
+  - 아직 username 중복 검사가 없고 비밀번호도 평문으로 저장한다. (강의에서 뒤에 다룬다)
