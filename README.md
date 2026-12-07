@@ -297,7 +297,7 @@
 
 ### 009-1 회원 apiKey 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/cc036ed5856960f8c64f1d11f78cb57fcb4b68db)**
 - **원인** : username·password 를 매 요청에 보내고 클라이언트에 저장해 두는 것은 보안상 좋지 않다(13강). 그 대신 쓸 인증 정보로 회원마다 고유한 apiKey 가 필요하다. 회원에게 apiKey 가 발급되는지 먼저 테스트로 적는다.
 - **작업**
   - 추가 : `MemberServiceTest`
@@ -307,3 +307,17 @@
   - 실패 이유 : `Member.getApiKey()` 가 없어 테스트 컴파일이 실패한다. (`invalid method reference`, `cannot find symbol`)
   - 강사 저장소 014 커밋(14강)에는 테스트가 없다. apiKey 는 회원을 구분하는 신분증 역할을 하므로 회원마다 달라야 한다는 점을 테스트로 확인한다.
   - 회원 서비스만 검사하므로 `MockMvc` 없이 `@SpringBootTest` + `test` 프로필로 돌린다.
+
+### 009-2 회원 apiKey 추가와 유니크 설정
+
+- **링크**
+- **원인** : 009-1 테스트가 회원마다 서로 다른 apiKey 를 요구한다.
+- **작업**
+  - 추가 : `Member.apiKey` — `@Column(unique = true)`, 생성자에서 `UUID.randomUUID().toString()` 으로 발급
+  - 수정 : `Member.username` 에 `@Column(unique = true)`
+- **설명**
+  - 강사 저장소 014 커밋(14강)과 같다. 009-1 테스트가 통과한다.
+  - UUID 는 36자 무작위 문자열이라 사실상 겹치지 않고 추측하기도 어렵다. 그래도 같은 값이 들어가지 않도록 DB 에 유니크 제약을 건다.
+  - username 도 로그인·인증에 쓰는 값이라 겹치면 안 되므로 유니크 제약을 건다. (4강에서 미룬 중복 검사의 DB 쪽 안전장치)
+  - 실행 확인 : 시작 로그의 DDL 에 `api_key varchar(255)` 와 `unique (api_key)`, `unique (username)` 제약이 생긴다.
+  - 주의 : 이전 단계에서 만든 `db_dev.mv.db` 가 남아 있으면 `ddl-auto: update` 가 기존 회원의 apiKey 를 비워 둔 채 컬럼만 더한다. 로컬 DB 파일을 지우고 다시 실행한다.
