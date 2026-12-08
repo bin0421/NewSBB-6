@@ -447,7 +447,7 @@
 
 ### 014-2 글 작성 인증을 Authorization 헤더로
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/9ec573fc9eacf0b9d97b5c0927e15b9fce83369a)**
 - **원인** : 014-1 테스트가 apiKey 를 `Authorization: Bearer <키>` 헤더로 받으라고 요구한다.
 - **작업**
   - 수정 : `ApiV1PostController.write`
@@ -462,3 +462,13 @@
     - 없는 키 → `401` / `401-1`
     - 예전 방식 `?apiKey=` (헤더 없음) → `400` 이지만 스프링 기본 오류 본문이 나간다(`RsData` 형식이 아님). 015 에서 다룬다.
   - 24강(Postman 의 Authorization 탭에서 Bearer Token 설정)은 코드 변경이 없어 단계로 만들지 않았다.
+
+### 015-1 Authorization 헤더 누락 테스트 추가 (실패)
+
+- **링크**
+- **원인** : `Authorization` 헤더 없이 요청하면 스프링이 `MissingRequestHeaderException` 을 기본 오류 본문(`timestamp`, `status`, `error`, `path`)으로 응답한다. 다른 검사 실패처럼 `RsData` 형식(`400-1`)으로 응답하게 테스트를 먼저 적는다.
+- **작업**
+  - 추가 : 글 작성 테스트 `t10`("글 작성, without Authorization header") — 400, `400-1`, 메시지가 `Authorization-NotBlank-` 로 시작
+- **설명**
+  - 실패 이유 : 상태 코드는 400 이지만 본문이 `RsData` 형식이 아니어서 `No value at JSON path "$.resultCode"` 로 실패한다.
+  - 강사 저장소 025 커밋(25강)에는 테스트가 없다. 메시지는 `헤더이름-NotBlank-설명` 형식이며, 설명 부분은 021(Rq 리팩터링)에서 바뀌므로 접두어만 검사한다. (결정 사항 11)
