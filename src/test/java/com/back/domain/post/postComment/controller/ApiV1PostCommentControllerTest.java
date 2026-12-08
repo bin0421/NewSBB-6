@@ -104,9 +104,15 @@ public class ApiV1PostCommentControllerTest {
         int postId = 1;
         int id = 1;
 
+        Post post = postService.findById(postId).get();
+        PostComment postComment = post.findCommentById(id).get();
+        Member actor = postComment.getAuthor();
+        String actorApiKey = actor.getApiKey();
+
         ResultActions resultActions = mvc
                 .perform(
                         delete("/api/v1/posts/%d/comments/%d".formatted(postId, id))
+                                .header("Authorization", "Bearer " + actorApiKey)
                 )
                 .andDo(print());
 
@@ -119,14 +125,74 @@ public class ApiV1PostCommentControllerTest {
     }
 
     @Test
+    @DisplayName("댓글 삭제, 작성자가 아닌 회원")
+    void t6() throws Exception {
+        int postId = 1;
+        int id = 1;
+
+        Member actor = memberService.findByUsername("user2").get();
+        String actorApiKey = actor.getApiKey();
+
+        ResultActions resultActions = mvc
+                .perform(
+                        delete("/api/v1/posts/%d/comments/%d".formatted(postId, id))
+                                .header("Authorization", "Bearer " + actorApiKey)
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiV1PostCommentController.class))
+                .andExpect(handler().methodName("delete"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.resultCode").value("403-1"))
+                .andExpect(jsonPath("$.msg").value("댓글 삭제 권한이 없습니다."));
+    }
+
+    @Test
+    @DisplayName("댓글 수정, 작성자가 아닌 회원")
+    void t7() throws Exception {
+        int postId = 1;
+        int id = 1;
+
+        Member actor = memberService.findByUsername("user2").get();
+        String actorApiKey = actor.getApiKey();
+
+        ResultActions resultActions = mvc
+                .perform(
+                        put("/api/v1/posts/%d/comments/%d".formatted(postId, id))
+                                .header("Authorization", "Bearer " + actorApiKey)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("""
+                                        {
+                                            "content": "내용 new"
+                                        }
+                                        """)
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiV1PostCommentController.class))
+                .andExpect(handler().methodName("modify"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.resultCode").value("403-1"))
+                .andExpect(jsonPath("$.msg").value("댓글 수정 권한이 없습니다."));
+    }
+
+    @Test
     @DisplayName("댓글 수정")
     void t4() throws Exception {
         int postId = 1;
         int id = 1;
 
+        Post post = postService.findById(postId).get();
+        PostComment postComment = post.findCommentById(id).get();
+        Member actor = postComment.getAuthor();
+        String actorApiKey = actor.getApiKey();
+
         ResultActions resultActions = mvc
                 .perform(
                         put("/api/v1/posts/%d/comments/%d".formatted(postId, id))
+                                .header("Authorization", "Bearer " + actorApiKey)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
