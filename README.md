@@ -418,7 +418,7 @@
 
 ### 013-2 로그인으로 apiKey 발급
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/381a8caa188be5eaacb03e42cd5c747708723b8d)**
 - **원인** : 013-1 테스트가 로그인 API 를 요구한다.
 - **작업**
   - 추가 : `ApiV1MemberController.login(MemberLoginReqBody)` — `POST /api/v1/members/login`, 요청 본문 `username`·`password`
@@ -429,3 +429,18 @@
   - 로그인은 회원 정보를 바꾸지 않으므로 `@Transactional(readOnly = true)` 이다.
   - 실행 확인 : `user2` / `1234` → `200` / "유저2님 환영합니다." / `data.apiKey` 에 36자 UUID, 틀린 비밀번호 → `401` / `401-2`
   - 21·22강(Postman 에서 로그인 응답의 apiKey 를 컬렉션 변수에 저장)은 코드 변경이 없어 단계로 만들지 않았다.
+
+### 014-1 Authorization 헤더 인증 테스트 추가 (실패)
+
+- **링크**
+- **원인** : apiKey 를 URL 파라미터(`?apiKey=`)로 보내면 주소에 그대로 드러나 서버 로그·브라우저 기록에 남기 쉽다. API 요청의 인증 정보는 보통 HTTP 헤더의 `Authorization` 에 `Bearer <키>` 형식으로 담는다(23강). 바뀐 요청 방식을 먼저 테스트에 적는다.
+- **작업**
+  - 수정 : 글 작성 테스트(`t1`), 틀린 apiKey 테스트(`t11`)
+    - 이전 : `?apiKey=<키>`
+    - 이후 : 헤더 `Authorization: Bearer <키>`
+  - 수정 : 본문 오류 테스트(`t7`, `t8`, `t9`) — user1 의 apiKey 를 헤더에 담아 보낸다
+  - 삭제 : apiKey 파라미터 누락 테스트(`t10`) — 파라미터가 없어지므로 뺀다. 헤더가 빠진 경우는 015 에서 다시 테스트한다.
+- **설명**
+  - 실패 이유 : 컨트롤러가 아직 `apiKey` 파라미터를 요구하므로 `t1` 은 `Status expected:<201> but was:<400>`, `t11` 은 `Status expected:<401> but was:<400>` 로 실패한다.
+  - 강사 저장소 023 커밋(23강)의 테스트 변경과 같고, `t1` 은 user2 를, `t11` 은 헤더로 보낸 무작위 UUID 를 쓴다.
+  - `Bearer` 는 "소지자"라는 뜻으로, 이 토큰을 가진 사람이면 누구든 해당 권한을 쓸 수 있다는 의미다.
