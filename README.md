@@ -488,7 +488,7 @@
 
 ### 016-1 글 수정 권한 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/3c3d4593d41e5080c09268dd8630d3ff1096985b)**
 - **원인** : 글 수정은 아무나 할 수 있다. 요청자가 누구인지 확인하고(인증), 그 사람이 이 글을 고칠 수 있는지 확인해야 한다(인가, 권한 체크). 작성자만 고칠 수 있다는 규칙을 먼저 테스트로 적는다.
 - **작업**
   - 수정 : 글 수정 테스트(`t2`) — 글 작성자(user1)의 apiKey 를 `Authorization` 헤더에 담아 보낸다
@@ -497,3 +497,23 @@
   - 실패 이유 : 수정 API 가 아직 요청자를 확인하지 않아 `t12` 가 `Status expected:<403> but was:<200>` 으로 실패한다.
   - `t2` 의 변경은 강사 저장소 027 커밋(27강)과 같고, `t12` 는 참조에 없는 테스트다.
   - 401(Unauthorized)은 "누구인지 모른다"(인증 실패), 403(Forbidden)은 "누구인지는 알지만 권한이 없다"(인가 실패)이다.
+
+### 016-2 글 수정 인증과 권한 확인
+
+- **링크**
+- **원인** : 016-1 테스트가 글 수정 때 요청자를 확인하고, 작성자가 아니면 403 으로 막으라고 요구한다.
+- **작업**
+  - 수정 : `ApiV1PostController.modify`
+    - 이전 : `modify(id, reqBody)`
+    - 이후 : `modify(id, reqBody, @RequestHeader("Authorization") String authorization)` — apiKey 로 요청자를 찾고, 글 작성자와 다르면 `ServiceException("403-1", "글 수정 권한이 없습니다.")`
+  - 수정 : `BaseEntity.equals`, `hashCode`
+    - 이전 : `getClass() != o.getClass()` 이면 다르다고 보고, 필드 `id` 를 직접 비교
+    - 이후 : `o instanceof BaseEntity` 인지 보고, `getId()` 로 비교
+- **설명**
+  - 강사 저장소 027 커밋(27강)과 같다. 016-1 테스트가 통과한다.
+  - 작성자 확인은 `actor.equals(post.getAuthor())` 로 한다. `post.getAuthor()` 는 `LAZY` 라서 실제 `Member` 가 아니라 Hibernate 가 만든 프록시(`Member` 를 상속한 다른 클래스)일 수 있다.
+    - 이전 `equals` 는 클래스가 다르면 바로 `false` 이고, 프록시 객체의 `id` 필드는 비어 있어(값은 실제 엔티티가 가짐) 필드를 직접 비교해도 틀린다.
+    - 컨트롤러만 먼저 바꿔 보니 작성자 본인의 수정(`t2`)이 `Status expected:<200> but was:<403>` 으로 실패했다. `equals` 를 고친 뒤 통과한다.
+    - `getId()` 는 프록시에서도 실제 id 를 돌려주므로 프록시와 실제 엔티티를 같은 회원으로 본다.
+  - 인증(apiKey → 회원)을 먼저 하고, 글을 찾은 뒤 인가(작성자 비교)를 한다.
+  - 실행 확인 : 작성자 user1 의 키로 1번 글 수정 → `200`, user2 의 키 → `403` / `403-1`
