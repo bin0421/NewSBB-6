@@ -365,7 +365,7 @@
 
 ### 011-1 회원가입 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/845b7f30dbbd9f91aa11e3854059c1acb49e103e)**
 - **원인** : apiKey 는 외워 쓸 수 없으므로(17강), 사용자가 username·password 로 로그인하면 apiKey 를 받는 구조가 필요하다. 로그인에 앞서 회원을 등록하는 회원가입 API 를 먼저 테스트로 적는다.
 - **작업**
   - 추가 : 빈 `ApiV1MemberController`(`/api/v1/members`)
@@ -376,3 +376,16 @@
   - 실패 이유 : 컨트롤러에 가입 메서드가 없어 `POST /api/v1/members` 를 처리할 곳이 없다. `t1` 은 가입된 회원이 없어 `NoSuchElementException: No value present`, `t2` 는 요청이 정적 리소스 처리기로 넘어가 `Handler type expected:<...ApiV1MemberController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
   - 강사 저장소 018 커밋(18강)과 같고, `t2` 는 참조에 없는 테스트다. 참조 018-2 의 구현이 중복 아이디를 `409-1` 로 막으므로 그 동작을 테스트로 확인한다.
   - 테스트가 `handlerType(ApiV1MemberController.class)` 를 쓰므로 컴파일되도록 빈 컨트롤러를 함께 넣는다. (참조와 같음)
+
+### 011-2 회원가입
+
+- **링크**
+- **원인** : 011-1 테스트가 회원가입 API 와 중복 아이디 거부를 요구한다.
+- **작업**
+  - 추가 : `ApiV1MemberController.join(MemberJoinReqBody)` — `POST /api/v1/members`, 요청 본문 `username`·`password`·`nickname`(각 `@NotBlank`, 2\~30자)
+  - 추가 : `MemberDto(id, createDate, modifyDate, name)`
+- **설명**
+  - 강사 저장소 018-2 커밋(18강)과 같다. 011-1 테스트가 통과한다.
+  - 가입 전에 `findByUsername` 으로 같은 아이디가 있는지 보고, 있으면 `ServiceException("409-1", ...)` 을 던진다. 409(Conflict)는 이미 있는 자원과 충돌한다는 뜻이다. 009-2 의 username 유니크 제약보다 먼저 막아 DB 오류 대신 정해진 형식으로 응답한다.
+  - `MemberDto` 에는 비밀번호·apiKey·username 을 넣지 않는다. 응답에는 꼭 필요한 정보만 담는다(8강).
+  - 실행 확인 : 새 아이디 → `201` / "newbie님 환영합니다. 회원가입이 완료되었습니다.", `user1` 로 다시 가입 → `409` / `409-1`
