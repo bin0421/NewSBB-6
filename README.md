@@ -405,7 +405,7 @@
 
 ### 013-1 로그인 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/85b6a32d48966ca46db3cd5c85cebec6d93498e7)**
 - **원인** : 사용자가 apiKey 를 외우지 않아도 되게, username·password 로 로그인하면 apiKey 를 돌려주는 API 가 필요하다. 먼저 테스트로 적는다.
 - **작업**
   - 추가 : `ApiV1MemberControllerTest`
@@ -415,3 +415,17 @@
 - **설명**
   - 실패 이유 : `POST /api/v1/members/login` 을 처리할 메서드가 없어 세 테스트 모두 `Handler type expected:<...ApiV1MemberController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
   - `t3` 은 강사 저장소 020 커밋(20강)의 로그인 테스트(참조 이름 `t2`)와 같다. `t4`, `t5` 는 참조에 없는 테스트로, 참조 020-2 구현의 실패 응답을 확인한다.
+
+### 013-2 로그인으로 apiKey 발급
+
+- **링크**
+- **원인** : 013-1 테스트가 로그인 API 를 요구한다.
+- **작업**
+  - 추가 : `ApiV1MemberController.login(MemberLoginReqBody)` — `POST /api/v1/members/login`, 요청 본문 `username`·`password`
+  - 추가 : 응답 본문 `MemberLoginResBody(item, apiKey)` — `item` 은 `MemberDto`
+- **설명**
+  - 강사 저장소 020-2 커밋(20강)과 같다. 013-1 테스트가 통과한다.
+  - 로그인은 "신분증 발급"이다(4강). username·password 를 확인한 뒤 신분증인 apiKey 를 돌려주고, 이후 요청은 이 apiKey 로 인증한다. 그래서 username·password 는 로그인할 때 한 번만 네트워크로 보낸다.
+  - 로그인은 회원 정보를 바꾸지 않으므로 `@Transactional(readOnly = true)` 이다.
+  - 실행 확인 : `user2` / `1234` → `200` / "유저2님 환영합니다." / `data.apiKey` 에 36자 UUID, 틀린 비밀번호 → `401` / `401-2`
+  - 21·22강(Postman 에서 로그인 응답의 apiKey 를 컬렉션 변수에 저장)은 코드 변경이 없어 단계로 만들지 않았다.
