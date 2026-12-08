@@ -475,7 +475,7 @@
 
 ### 015-2 헤더 누락 응답 처리
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/c41005058edea2a6f17696f739f6274508c29f51)**
 - **원인** : 015-1 테스트가 헤더 누락을 `RsData` 형식 400 응답으로 바꾸라고 요구한다.
 - **작업**
   - 추가 : `GlobalExceptionHandler.handle(MissingRequestHeaderException)` — 400, `400-1`, `헤더이름-NotBlank-예외 메시지`
@@ -485,3 +485,15 @@
   - 다른 검사 실패와 메시지 모양을 맞추려고 검사 이름 자리에 `NotBlank` 를 넣는다.
   - 실행 확인 : 헤더 없이 작성 → `400` / `"Authorization-NotBlank-Required request header 'Authorization' for method parameter type String is not present"`
   - 26강(Postman 의 인증 정보 상속)은 코드 변경이 없어 단계로 만들지 않았다.
+
+### 016-1 글 수정 권한 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 글 수정은 아무나 할 수 있다. 요청자가 누구인지 확인하고(인증), 그 사람이 이 글을 고칠 수 있는지 확인해야 한다(인가, 권한 체크). 작성자만 고칠 수 있다는 규칙을 먼저 테스트로 적는다.
+- **작업**
+  - 수정 : 글 수정 테스트(`t2`) — 글 작성자(user1)의 apiKey 를 `Authorization` 헤더에 담아 보낸다
+  - 추가 : 글 수정 테스트 `t12`("글 수정, 작성자가 아닌 회원") — user2 의 apiKey 로 user1 의 글을 고치면 403, `403-1`, "글 수정 권한이 없습니다."
+- **설명**
+  - 실패 이유 : 수정 API 가 아직 요청자를 확인하지 않아 `t12` 가 `Status expected:<403> but was:<200>` 으로 실패한다.
+  - `t2` 의 변경은 강사 저장소 027 커밋(27강)과 같고, `t12` 는 참조에 없는 테스트다.
+  - 401(Unauthorized)은 "누구인지 모른다"(인증 실패), 403(Forbidden)은 "누구인지는 알지만 권한이 없다"(인가 실패)이다.
