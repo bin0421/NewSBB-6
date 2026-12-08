@@ -1,5 +1,7 @@
 package com.back.domain.post.postComment.controller;
 
+import com.back.domain.member.member.entity.Member;
+import com.back.domain.member.member.service.MemberService;
 import com.back.domain.post.post.entity.Post;
 import com.back.domain.post.post.service.PostService;
 import com.back.domain.post.postComment.entity.PostComment;
@@ -31,6 +33,8 @@ public class ApiV1PostCommentControllerTest {
     private MockMvc mvc;
     @Autowired
     private PostService postService;
+    @Autowired
+    private MemberService memberService;
 
     @Test
     @DisplayName("댓글 단건조회")
@@ -144,10 +148,13 @@ public class ApiV1PostCommentControllerTest {
     @DisplayName("댓글 작성")
     void t5() throws Exception {
         int postId = 1;
+        Member actor = memberService.findByUsername("user2").get();
+        String actorApiKey = actor.getApiKey();
 
         ResultActions resultActions = mvc
                 .perform(
                         post("/api/v1/posts/%d/comments".formatted(postId))
+                                .header("Authorization", "Bearer " + actorApiKey)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content("""
                                         {
@@ -174,6 +181,6 @@ public class ApiV1PostCommentControllerTest {
                 .andExpect(jsonPath("$.data.postId").value(postComment.getPost().getId()))
                 .andExpect(jsonPath("$.data.content").value("내용"));
 
-        assertThat(postComment.getAuthor().getUsername()).isEqualTo("user1");
+        assertThat(postComment.getAuthor().getUsername()).isEqualTo("user2");
     }
 }
