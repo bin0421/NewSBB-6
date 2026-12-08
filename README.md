@@ -432,7 +432,7 @@
 
 ### 014-1 Authorization 헤더 인증 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/f9c898111ea3759e9f584ba6de01de26fcdfb3d7)**
 - **원인** : apiKey 를 URL 파라미터(`?apiKey=`)로 보내면 주소에 그대로 드러나 서버 로그·브라우저 기록에 남기 쉽다. API 요청의 인증 정보는 보통 HTTP 헤더의 `Authorization` 에 `Bearer <키>` 형식으로 담는다(23강). 바뀐 요청 방식을 먼저 테스트에 적는다.
 - **작업**
   - 수정 : 글 작성 테스트(`t1`), 틀린 apiKey 테스트(`t11`)
@@ -444,3 +444,21 @@
   - 실패 이유 : 컨트롤러가 아직 `apiKey` 파라미터를 요구하므로 `t1` 은 `Status expected:<201> but was:<400>`, `t11` 은 `Status expected:<401> but was:<400>` 로 실패한다.
   - 강사 저장소 023 커밋(23강)의 테스트 변경과 같고, `t1` 은 user2 를, `t11` 은 헤더로 보낸 무작위 UUID 를 쓴다.
   - `Bearer` 는 "소지자"라는 뜻으로, 이 토큰을 가진 사람이면 누구든 해당 권한을 쓸 수 있다는 의미다.
+
+### 014-2 글 작성 인증을 Authorization 헤더로
+
+- **링크**
+- **원인** : 014-1 테스트가 apiKey 를 `Authorization: Bearer <키>` 헤더로 받으라고 요구한다.
+- **작업**
+  - 수정 : `ApiV1PostController.write`
+    - 이전 : `@NotBlank @Size(min = 30, max = 50) String apiKey` — 요청 파라미터
+    - 이후 : `@NotBlank @Size(min = 30, max = 50) @RequestHeader("Authorization") String authorization` — 헤더 값에서 `"Bearer "` 를 떼어 apiKey 로 쓴다
+- **설명**
+  - 강사 저장소 023 커밋(23강)과 같다. 014-1 테스트가 통과한다.
+  - `@RequestHeader("Authorization")` 은 같은 이름의 요청 헤더 값을 매개변수로 넣는다. 헤더 이름은 대소문자를 구분하지 않는다.
+  - 헤더 길이 검사(30\~50자)는 `"Bearer "`(7자) + UUID(36자) = 43자를 기준으로 한다.
+  - 실행 확인 (로그인 API 로 받은 user2 의 apiKey 사용)
+    - `Authorization: Bearer <user2 키>` → `201` / `"authorName":"유저2"`
+    - 없는 키 → `401` / `401-1`
+    - 예전 방식 `?apiKey=` (헤더 없음) → `400` 이지만 스프링 기본 오류 본문이 나간다(`RsData` 형식이 아님). 015 에서 다룬다.
+  - 24강(Postman 의 Authorization 탭에서 Bearer Token 설정)은 코드 변경이 없어 단계로 만들지 않았다.
