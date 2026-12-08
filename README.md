@@ -362,3 +362,17 @@
   - 남은 문제
     - apiKey 를 빼앗기면 여전히 사칭할 수 있다. 탈취가 더 어려워진 것이 아니라 피해 규모가 작아졌을 뿐이다(16강).
     - 사용자는 apiKey 를 외워 쓸 수 없다. 뒤의 강의에서 username·password 로 로그인하면 apiKey 를 받는 구조로 바꾼다(17강).
+
+### 011-1 회원가입 테스트 추가 (실패)
+
+- **링크**
+- **원인** : apiKey 는 외워 쓸 수 없으므로(17강), 사용자가 username·password 로 로그인하면 apiKey 를 받는 구조가 필요하다. 로그인에 앞서 회원을 등록하는 회원가입 API 를 먼저 테스트로 적는다.
+- **작업**
+  - 추가 : 빈 `ApiV1MemberController`(`/api/v1/members`)
+  - 추가 : `ApiV1MemberControllerTest`
+    - `t1` 회원가입 — 201, `201-1`, "무명님 환영합니다. 회원가입이 완료되었습니다.", 응답 `data` 에 회원 id·날짜·이름
+    - `t2` 이미 존재하는 아이디(`user1`)로 가입 — 409, `409-1`, "이미 존재하는 아이디입니다."
+- **설명**
+  - 실패 이유 : 컨트롤러에 가입 메서드가 없어 `POST /api/v1/members` 를 처리할 곳이 없다. `t1` 은 가입된 회원이 없어 `NoSuchElementException: No value present`, `t2` 는 요청이 정적 리소스 처리기로 넘어가 `Handler type expected:<...ApiV1MemberController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
+  - 강사 저장소 018 커밋(18강)과 같고, `t2` 는 참조에 없는 테스트다. 참조 018-2 의 구현이 중복 아이디를 `409-1` 로 막으므로 그 동작을 테스트로 확인한다.
+  - 테스트가 `handlerType(ApiV1MemberController.class)` 를 쓰므로 컴파일되도록 빈 컨트롤러를 함께 넣는다. (참조와 같음)
