@@ -379,7 +379,7 @@
 
 ### 011-2 회원가입
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/9020172e8fa24bc3534f8fe11adedc3e5fff5bae)**
 - **원인** : 011-1 테스트가 회원가입 API 와 중복 아이디 거부를 요구한다.
 - **작업**
   - 추가 : `ApiV1MemberController.join(MemberJoinReqBody)` — `POST /api/v1/members`, 요청 본문 `username`·`password`·`nickname`(각 `@NotBlank`, 2\~30자)
@@ -389,3 +389,16 @@
   - 가입 전에 `findByUsername` 으로 같은 아이디가 있는지 보고, 있으면 `ServiceException("409-1", ...)` 을 던진다. 409(Conflict)는 이미 있는 자원과 충돌한다는 뜻이다. 009-2 의 username 유니크 제약보다 먼저 막아 DB 오류 대신 정해진 형식으로 응답한다.
   - `MemberDto` 에는 비밀번호·apiKey·username 을 넣지 않는다. 응답에는 꼭 필요한 정보만 담는다(8강).
   - 실행 확인 : 새 아이디 → `201` / "newbie님 환영합니다. 회원가입이 완료되었습니다.", `user1` 로 다시 가입 → `409` / `409-1`
+
+### 012 아이디 중복 검사를 서비스로 이동
+
+- **링크**
+- **원인** : 아이디 중복 검사가 컨트롤러에 있어서, 컨트롤러를 거치지 않고 `MemberService.join` 을 부르는 곳(예: 샘플 데이터 `BaseInitData`)에서는 중복이 걸러지지 않는다.
+- **작업**
+  - 수정 : 아이디 중복 검사 위치
+    - 이전 : `ApiV1MemberController.join`
+    - 이후 : `MemberService.join`
+- **설명**
+  - 강사 저장소 019 커밋(19강)과 같다. 동작은 바뀌지 않는 리팩터링이라 테스트를 바꾸지 않고, 011 테스트가 그대로 통과한다.
+  - "같은 아이디로 두 번 가입할 수 없다"는 규칙은 어떤 경로로 가입하든 지켜져야 하므로 서비스에 둔다. 컨트롤러는 요청을 받아 서비스에 넘기고 응답을 만드는 일만 한다.
+  - 서비스가 던진 `ServiceException("409-1", ...)` 은 008 에서 만든 처리기가 그대로 409 응답으로 바꾼다.
