@@ -545,7 +545,7 @@
 
 ### 018-1 댓글 작성 인증 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/02a0bc62d8a0964ee4e476430226ddff706be619)**
 - **원인** : 댓글 작성자는 아직 5강의 임시 코드대로 `user1` 로 고정돼 있다. 글처럼 `Authorization` 헤더의 apiKey 로 작성자를 정하게 테스트를 먼저 적는다.
 - **작업**
   - 수정 : 댓글 작성 테스트(`t5`)
@@ -554,3 +554,17 @@
 - **설명**
   - 실패 이유 : 컨트롤러가 헤더를 보지 않고 작성자를 user1 로 고정하므로 `expected: "user2" but was: "user1"` 로 실패한다.
   - 강사 저장소 029 커밋(29강)의 테스트는 user1 의 키를 쓴다. 고정 작성자와 같으면 구현 전에도 통과하므로 user2 로 바꿨다. (결정 사항 10)
+
+### 018-2 댓글 작성자를 Authorization 헤더로 확인
+
+- **링크**
+- **원인** : 018-1 테스트가 댓글 작성자를 `Authorization` 헤더의 apiKey 로 정하라고 요구한다.
+- **작업**
+  - 수정 : `ApiV1PostCommentController.write`
+    - 이전 : `write(postId, reqBody)` — 작성자 `user1` 고정
+    - 이후 : `write(postId, reqBody, @RequestHeader("Authorization") String authorization)` — apiKey 로 요청자를 찾아 작성자로 지정, 없으면 `401-1`
+- **설명**
+  - 강사 저장소 029 커밋(29강)과 같다. 018-1 테스트가 통과한다.
+  - 5강에서 넣은 임시 코드(`findByUsername("user1")`)가 이제 모두 사라졌다.
+  - 댓글 컨트롤러에는 `@Validated` 가 없어 헤더 매개변수의 `@NotBlank`, `@Size` 검사는 실제로 돌지 않는다(참조와 같음). 헤더가 아예 없으면 015 의 처리기가 400 으로 응답한다.
+  - 실행 확인 : user2 의 키로 댓글 작성 → `201` / `"authorName":"유저2"`, 헤더 없이 → `400` / `Authorization-NotBlank-...`
