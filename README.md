@@ -465,10 +465,23 @@
 
 ### 015-1 Authorization 헤더 누락 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/cbfd2d44338054db4aa598c75e7ef5fdee2cf59c)**
 - **원인** : `Authorization` 헤더 없이 요청하면 스프링이 `MissingRequestHeaderException` 을 기본 오류 본문(`timestamp`, `status`, `error`, `path`)으로 응답한다. 다른 검사 실패처럼 `RsData` 형식(`400-1`)으로 응답하게 테스트를 먼저 적는다.
 - **작업**
   - 추가 : 글 작성 테스트 `t10`("글 작성, without Authorization header") — 400, `400-1`, 메시지가 `Authorization-NotBlank-` 로 시작
 - **설명**
   - 실패 이유 : 상태 코드는 400 이지만 본문이 `RsData` 형식이 아니어서 `No value at JSON path "$.resultCode"` 로 실패한다.
   - 강사 저장소 025 커밋(25강)에는 테스트가 없다. 메시지는 `헤더이름-NotBlank-설명` 형식이며, 설명 부분은 021(Rq 리팩터링)에서 바뀌므로 접두어만 검사한다. (결정 사항 11)
+
+### 015-2 헤더 누락 응답 처리
+
+- **링크**
+- **원인** : 015-1 테스트가 헤더 누락을 `RsData` 형식 400 응답으로 바꾸라고 요구한다.
+- **작업**
+  - 추가 : `GlobalExceptionHandler.handle(MissingRequestHeaderException)` — 400, `400-1`, `헤더이름-NotBlank-예외 메시지`
+- **설명**
+  - 강사 저장소 025 커밋(25강)과 같다. 015-1 테스트가 통과한다.
+  - 필수 헤더(`@RequestHeader` 는 기본이 `required = true`)가 없으면 메서드 매개변수를 만드는 단계에서 `MissingRequestHeaderException` 이 난다. 값 검사(`@NotBlank` 등)보다 먼저라 `ConstraintViolationException` 처리기로는 잡히지 않는다.
+  - 다른 검사 실패와 메시지 모양을 맞추려고 검사 이름 자리에 `NotBlank` 를 넣는다.
+  - 실행 확인 : 헤더 없이 작성 → `400` / `"Authorization-NotBlank-Required request header 'Authorization' for method parameter type String is not present"`
+  - 26강(Postman 의 인증 정보 상속)은 코드 변경이 없어 단계로 만들지 않았다.
