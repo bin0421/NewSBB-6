@@ -810,7 +810,7 @@
 
 ### 028-2 로그인 때 apiKey 쿠키 생성
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/e6aec64604f5270987980b727b9c78c4192d9477)**
 - **원인** : 028-1 테스트가 로그인 응답에 `apiKey` 쿠키를 요구한다.
 - **작업**
   - 수정 : `ApiV1MemberController.login`
@@ -822,3 +822,18 @@
   - `addCookie` 는 응답 헤더에 `Set-Cookie` 를 추가하고, 브라우저는 그 쿠키를 저장했다가 이후 요청에 자동으로 붙인다.
   - 응답 본문의 `data.apiKey` 는 그대로 둔다. 쿠키를 못 쓰는 앱은 본문의 apiKey 를 `Authorization` 헤더로 보내면 된다(47강).
   - 실행 확인 : user2 로그인 → `200`, 응답 헤더 `Set-Cookie: apiKey=<UUID>`
+
+### 028-3 쿠키 생성 코드를 Rq 로 옮김
+
+- **링크**
+- **원인** : 쿠키를 만드는 코드(`HttpServletResponse` 를 매개변수로 받아 `new Cookie(...)` 를 `addCookie`)는 앞으로 다른 곳에서도 쓰이고, 쿠키 설정(경로, HttpOnly 등)이 붙으면 더 길어진다. 요청을 읽는 일처럼 응답에 쓰는 일도 `Rq` 에 모은다.
+- **작업**
+  - 추가 : `Rq.setCookie(name, value)`, `Rq` 에 `HttpServletResponse resp` 주입
+  - 수정 : `ApiV1MemberController.login`
+    - 이전 : `login(reqBody, HttpServletResponse response)` + `response.addCookie(new Cookie("apiKey", ...))`
+    - 이후 : `login(reqBody)` + `rq.setCookie("apiKey", member.getApiKey())`
+- **설명**
+  - 강사 저장소 048-3 커밋(48강)과 같다. 동작은 바뀌지 않는 리팩터링이라 테스트를 바꾸지 않고 모두 통과한다.
+  - `Rq` 는 싱글톤이지만 주입된 `HttpServletResponse` 도 `HttpServletRequest` 처럼 프록시라서, 지금 처리 중인 요청의 응답 객체로 연결된다(022 참고).
+  - 회원 컨트롤러에 쓰이지 않는 `Cookie`, `HttpServletResponse` import 가 남아 있다(참조와 같음).
+  - 실행 확인 : user2 로그인 → `200`, `Set-Cookie: apiKey=<UUID>` (028-2 와 같음)
