@@ -825,7 +825,7 @@
 
 ### 028-3 쿠키 생성 코드를 Rq 로 옮김
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/8825096230771eb2dae49d61208b5632a4fbc597)**
 - **원인** : 쿠키를 만드는 코드(`HttpServletResponse` 를 매개변수로 받아 `new Cookie(...)` 를 `addCookie`)는 앞으로 다른 곳에서도 쓰이고, 쿠키 설정(경로, HttpOnly 등)이 붙으면 더 길어진다. 요청을 읽는 일처럼 응답에 쓰는 일도 `Rq` 에 모은다.
 - **작업**
   - 추가 : `Rq.setCookie(name, value)`, `Rq` 에 `HttpServletResponse resp` 주입
@@ -837,3 +837,16 @@
   - `Rq` 는 싱글톤이지만 주입된 `HttpServletResponse` 도 `HttpServletRequest` 처럼 프록시라서, 지금 처리 중인 요청의 응답 객체로 연결된다(022 참고).
   - 회원 컨트롤러에 쓰이지 않는 `Cookie`, `HttpServletResponse` import 가 남아 있다(참조와 같음).
   - 실행 확인 : user2 로그인 → `200`, `Set-Cookie: apiKey=<UUID>` (028-2 와 같음)
+
+### 029-1 쿠키 경로·HttpOnly 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 지금 쿠키에는 경로(path)와 HttpOnly 설정이 없다.
+  - 경로가 없으면 브라우저는 쿠키를 만든 요청의 경로(`/api/v1/members`) 아래에만 쿠키를 보내므로, 글 API(`/api/v1/posts`)에는 apiKey 쿠키가 가지 않는다.
+  - HttpOnly 가 아니면 자바스크립트(`document.cookie`)로 쿠키를 읽을 수 있어 XSS 로 빼앗길 수 있다(46강).
+  - 두 설정을 먼저 테스트에 적는다.
+- **작업**
+  - 수정 : 로그인 테스트(`t3`) — `apiKey` 쿠키의 `path` 가 `/`, `HttpOnly` 가 `true` 인지 검사
+- **설명**
+  - 실패 이유 : 쿠키에 경로가 없어 `expected: "/" but was: null` 로 실패한다.
+  - 강사 저장소 049 커밋(49강)의 테스트 변경과 같다.
