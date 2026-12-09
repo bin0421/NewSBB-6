@@ -19,10 +19,15 @@ public class Rq {
         if (headerAuthorization == null || headerAuthorization.isBlank())
             throw new ServiceException("401-1", "로그인 후 이용해주세요.");
 
-        String apiKey = headerAuthorization.replace("Bearer ", "");
+        if (!headerAuthorization.startsWith("Bearer "))
+            throw new ServiceException("401-2", "Authorization 헤더가 Bearer 형식이 아닙니다.");
 
-        return memberService
+        String apiKey = headerAuthorization.substring("Bearer ".length()).trim();
+
+        Member member = memberService
                 .findByApiKey(apiKey)
-                .orElseThrow(() -> new ServiceException("401-1", "존재하지 않는 apiKey 입니다."));
+                .orElseThrow(() -> new ServiceException("401-3", "API 키가 유효하지 않습니다."));
+
+        return member;
     }
 }
