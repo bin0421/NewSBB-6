@@ -799,7 +799,7 @@
 
 ### 028-1 로그인 쿠키 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/a74d3d0db879e92ffefef69fcbe5c52b3203a15e)**
 - **원인** : 브라우저는 로그인으로 받은 apiKey 를 로컬 스토리지에 저장하는데, 로컬 스토리지는 자바스크립트로 읽을 수 있어 XSS 공격으로 apiKey 를 빼앗길 수 있다(42·43강). 쿠키는 서버가 `Set-Cookie` 로 만들 수 있고 요청마다 브라우저가 자동으로 보내 준다(44강). 로그인할 때 apiKey 를 쿠키로도 내려 주도록 테스트를 먼저 적는다.
 - **작업**
   - 수정 : 로그인 테스트(`t3`) — 응답에 `apiKey` 쿠키가 있고, 그 값이 회원의 apiKey 인지 검사
@@ -807,3 +807,18 @@
   - 실패 이유 : 아직 쿠키를 만들지 않아 `getCookie("apiKey")` 가 `null` 이라 `NullPointerException: Cannot invoke "jakarta.servlet.http.Cookie.getValue()" because "apiKeyCookie" is null` 로 실패한다.
   - 강사 저장소 048 커밋(48강)의 테스트 변경과 같다.
   - `andExpect` 에 람다를 넘기면 `MvcResult` 로 응답 객체(`MockHttpServletResponse`)를 직접 검사할 수 있다.
+
+### 028-2 로그인 때 apiKey 쿠키 생성
+
+- **링크**
+- **원인** : 028-1 테스트가 로그인 응답에 `apiKey` 쿠키를 요구한다.
+- **작업**
+  - 수정 : `ApiV1MemberController.login`
+    - 이전 : `login(reqBody)`
+    - 이후 : `login(reqBody, HttpServletResponse response)` — 로그인에 성공하면 `response.addCookie(new Cookie("apiKey", member.getApiKey()))`
+- **설명**
+  - 강사 저장소 048-2 커밋(48강)과 같다. 028-1 테스트가 통과한다.
+  - 스프링 MVC 는 요청마다 `HttpServletRequest`(받은 편지)와 `HttpServletResponse`(보낼 편지)를 한 쌍 만든다(48강). 컨트롤러 메서드 매개변수에 `HttpServletResponse` 를 적으면 그 응답 객체를 받는다.
+  - `addCookie` 는 응답 헤더에 `Set-Cookie` 를 추가하고, 브라우저는 그 쿠키를 저장했다가 이후 요청에 자동으로 붙인다.
+  - 응답 본문의 `data.apiKey` 는 그대로 둔다. 쿠키를 못 쓰는 앱은 본문의 apiKey 를 `Authorization` 헤더로 보내면 된다(47강).
+  - 실행 확인 : user2 로그인 → `200`, 응답 헤더 `Set-Cookie: apiKey=<UUID>`
