@@ -903,7 +903,7 @@
 
 ### 031-2 쿠키 값 읽기를 메서드로 분리
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/762dc8f8e5c440f62d4b141800b457e8aa916f9d)**
 - **원인** : `getActor()` 안에 "이름으로 쿠키 값 찾기" 코드가 그대로 들어 있어, 인증 흐름(헤더 → 쿠키 → 회원 조회)이 한눈에 들어오지 않는다. 다른 쿠키를 읽을 때도 같은 코드를 또 써야 한다.
 - **작업**
   - 추가 : `Rq.getCookieValue(name, defaultValue)` — 이름이 같고 값이 비어 있지 않은 첫 쿠키의 값, 없으면 `defaultValue`
@@ -914,3 +914,21 @@
   - 강사 저장소 052-2 커밋(52강)과 같다. 테스트를 바꾸지 않았고 모두 통과한다.
   - 기본값을 받게 해 두면 부르는 쪽에서 `null` 을 신경 쓰지 않아도 된다.
   - 실행 확인 : 로그인 쿠키만 담아 내 정보·글 작성 → `200`, `201`
+
+### 031-3 헤더 값 읽기를 메서드로 분리
+
+- **링크**
+- **원인** : 쿠키는 `getCookieValue` 로 읽는데 헤더는 `req.getHeader` 결과를 `null`·빈 문자열과 직접 비교한다. 헤더도 같은 모양의 메서드로 읽으면 `getActor()` 가 더 간단해진다.
+- **작업**
+  - 추가 : `Rq.getHeader(name, defaultValue)` — 헤더 값이 있고 비어 있지 않으면 그 값, 아니면 `defaultValue`
+  - 수정 : `Rq.getActor()` 의 헤더 읽기
+    - 이전 : `req.getHeader("Authorization")` + `headerAuthorization != null && !headerAuthorization.isBlank()`
+    - 이후 : `getHeader("Authorization", "")` + `!headerAuthorization.isBlank()`
+- **설명**
+  - 강사 저장소 052-3 커밋(52강)과 같고, `Rq` 는 참조 052-3 의 `Rq` 와 똑같다. 테스트를 바꾸지 않았고 모두 통과한다(회원 8개, 회원 서비스 2개, 글 14개, 댓글 7개 — 31개).
+  - 이제 `getActor()` 는 "헤더가 있으면 Bearer 형식 확인 후 키를 꺼내고, 없으면 쿠키에서 꺼낸다 → 비었으면 401-1 → 회원 조회, 없으면 401-3" 의 흐름만 남는다.
+  - 실행 확인 (내 정보 API)
+    - `Bearer <user2 키>` → `200` "유저2님의 정보입니다."
+    - 접두어 없이 키만 → `401-2`, `Bearer wrong-api-key` → `401-3`, 인증 정보 없음 → `401-1`
+    - 헤더 없이 쿠키 `apiKey=<user1 키>` → `200` "유저1님의 정보입니다."
+    - 쿠키 `apiKey=<user2 키>` 로 user1 의 1번 글 수정 → `403-1` "1번 글 수정 권한이 없습니다."
