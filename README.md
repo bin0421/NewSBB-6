@@ -853,7 +853,7 @@
 
 ### 029-2 쿠키 경로·HttpOnly 설정
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/5ea10e83ae01eb5184a43e968fc2c35f4a373c70)**
 - **원인** : 029-1 테스트가 `apiKey` 쿠키에 `path=/` 와 `HttpOnly` 를 요구한다.
 - **작업**
   - 수정 : `Rq.setCookie` — 쿠키를 만든 뒤 `setPath("/")`, `setHttpOnly(true)` 를 설정하고 응답에 추가
@@ -863,3 +863,13 @@
   - `HttpOnly` : 자바스크립트로 읽을 수 없지만 브라우저는 여전히 자동으로 보낸다. HttpOnly 쿠키 = 로컬 스토리지의 영속성 + 자동 전송 + XSS 방어(46강).
   - 쿠키 설정이 `Rq.setCookie` 한곳에 있어서(028-3) 컨트롤러는 바꾸지 않았다.
   - 실행 확인 : user2 로그인 → `Set-Cookie: apiKey=<UUID>; Path=/; HttpOnly`. 이 쿠키만 담아 `/api/v1/members/me`, `/api/v1/posts` 를 부르면 아직 서버가 쿠키를 읽지 않아 `401-1` 이다. (030 에서 다룬다)
+
+### 030-1 쿠키 인증 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 브라우저는 로그인 뒤 모든 요청에 apiKey 쿠키를 자동으로 붙이지만, 서버는 `Authorization` 헤더만 본다. 웹(쿠키)과 앱(헤더) 모두에서 쓸 수 있게 쿠키로도 인증되도록 테스트를 먼저 적는다(47강).
+- **작업**
+  - 추가 : `ApiV1MemberControllerTest.t8`("내 정보, with apiKey Cookie") — `Authorization` 헤더 없이 `apiKey` 쿠키만 담아 `GET /api/v1/members/me` → 200, "유저1님의 정보입니다."
+- **설명**
+  - 실패 이유 : `Rq` 가 쿠키를 보지 않아 인증 정보가 없다고 보고 `Status expected:<200> but was:<401>` 로 실패한다.
+  - 강사 저장소 051 커밋(51강)의 테스트(참조 이름 `t4`)와 같다.
