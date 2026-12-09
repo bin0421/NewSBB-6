@@ -917,7 +917,7 @@
 
 ### 031-3 헤더 값 읽기를 메서드로 분리
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/6c791998cf82d9399c8b1d5a4e82f7c9fade9fec)**
 - **원인** : 쿠키는 `getCookieValue` 로 읽는데 헤더는 `req.getHeader` 결과를 `null`·빈 문자열과 직접 비교한다. 헤더도 같은 모양의 메서드로 읽으면 `getActor()` 가 더 간단해진다.
 - **작업**
   - 추가 : `Rq.getHeader(name, defaultValue)` — 헤더 값이 있고 비어 있지 않으면 그 값, 아니면 `defaultValue`
