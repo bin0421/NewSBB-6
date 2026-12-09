@@ -840,7 +840,7 @@
 
 ### 029-1 쿠키 경로·HttpOnly 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/08851db5fda0fbff3e4810208fe6025b4547002e)**
 - **원인** : 지금 쿠키에는 경로(path)와 HttpOnly 설정이 없다.
   - 경로가 없으면 브라우저는 쿠키를 만든 요청의 경로(`/api/v1/members`) 아래에만 쿠키를 보내므로, 글 API(`/api/v1/posts`)에는 apiKey 쿠키가 가지 않는다.
   - HttpOnly 가 아니면 자바스크립트(`document.cookie`)로 쿠키를 읽을 수 있어 XSS 로 빼앗길 수 있다(46강).
@@ -850,3 +850,16 @@
 - **설명**
   - 실패 이유 : 쿠키에 경로가 없어 `expected: "/" but was: null` 로 실패한다.
   - 강사 저장소 049 커밋(49강)의 테스트 변경과 같다.
+
+### 029-2 쿠키 경로·HttpOnly 설정
+
+- **링크**
+- **원인** : 029-1 테스트가 `apiKey` 쿠키에 `path=/` 와 `HttpOnly` 를 요구한다.
+- **작업**
+  - 수정 : `Rq.setCookie` — 쿠키를 만든 뒤 `setPath("/")`, `setHttpOnly(true)` 를 설정하고 응답에 추가
+- **설명**
+  - 강사 저장소 049-2 커밋(49강)과 같다. 029-1 테스트가 통과한다.
+  - `path=/` : 사이트의 모든 경로 요청에 쿠키가 따라간다. 이제 어떤 API 를 부르든 apiKey 쿠키가 함께 간다(50강).
+  - `HttpOnly` : 자바스크립트로 읽을 수 없지만 브라우저는 여전히 자동으로 보낸다. HttpOnly 쿠키 = 로컬 스토리지의 영속성 + 자동 전송 + XSS 방어(46강).
+  - 쿠키 설정이 `Rq.setCookie` 한곳에 있어서(028-3) 컨트롤러는 바꾸지 않았다.
+  - 실행 확인 : user2 로그인 → `Set-Cookie: apiKey=<UUID>; Path=/; HttpOnly`. 이 쿠키만 담아 `/api/v1/members/me`, `/api/v1/posts` 를 부르면 아직 서버가 쿠키를 읽지 않아 `401-1` 이다. (030 에서 다룬다)
