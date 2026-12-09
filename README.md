@@ -876,7 +876,7 @@
 
 ### 030-2 apiKey 쿠키로도 인증
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/f44e35ac59b2667b9c35822afd8a899b7ad306cf)**
 - **원인** : 030-1 테스트가 `Authorization` 헤더가 없으면 `apiKey` 쿠키로 인증하라고 요구한다.
 - **작업**
   - 수정 : `Rq.getActor()`
@@ -887,3 +887,16 @@
   - 헤더가 우선이다. 앱은 헤더로, 웹 브라우저는 자동으로 붙는 쿠키로 인증한다(47강).
   - `req.getCookies()` 는 쿠키가 하나도 없으면 빈 배열이 아니라 `null` 을 돌려주므로 먼저 `null` 을 확인한다. (031-1 에서 `Optional` 로 바꾼다)
   - 실행 확인 : user2 로그인으로 받은 쿠키만 담아(헤더 없이) 요청 → `/api/v1/members/me` `200` "유저2님의 정보입니다.", 글 작성 `201` `"authorName":"유저2"`
+
+### 031-1 쿠키 목록 null 처리를 Optional 로
+
+- **링크**
+- **원인** : 쿠키 목록이 `null` 일 때를 삼항 연산자로 따로 처리해서 코드가 두 갈래로 나뉜다. 또 이름이 `apiKey` 이지만 값이 빈 쿠키를 만나면 그대로 빈 값을 쓴다.
+- **작업**
+  - 수정 : `Rq.getActor()` 의 쿠키 찾기
+    - 이전 : `req.getCookies() == null ? "" : Arrays.stream(req.getCookies())...`
+    - 이후 : `Arrays.stream(Optional.ofNullable(req.getCookies()).orElse(new Cookie[0]))...` + 값이 비어 있지 않은 쿠키만 고른다
+- **설명**
+  - 강사 저장소 052 커밋(52강)과 같다. 테스트를 바꾸지 않았고 모두 통과한다.
+  - `Optional.ofNullable(...).orElse(new Cookie[0])` 은 `null` 을 빈 배열로 바꿔 주므로, 뒤의 스트림 코드는 쿠키가 없을 때도 그대로 돈다(결과는 `orElse("")`).
+  - 실행 확인 : 로그인 쿠키만 담아 내 정보·글 작성 → `200`, `201` (030-2 와 같음)
