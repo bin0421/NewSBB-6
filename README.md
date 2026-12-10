@@ -1268,7 +1268,7 @@
 
 ### 047-1 액세스 토큰 우선 인증 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/d91dd3de6aac1adda4c1a3df3e3bed30058d2be6)**
 - **원인** : 로그인으로 액세스 토큰을 받아도, 인증할 때는 여전히 apiKey 로 회원을 조회한다. 액세스 토큰이 있고 유효하면 그것을 먼저 쓰고, 없거나 유효하지 않으면 apiKey 로 인증하도록 테스트를 먼저 적는다(75강). apiKey 는 필수, 액세스 토큰은 선택이다.
 - **작업**
   - 추가 : `ApiV1MemberControllerTest`
@@ -1279,3 +1279,23 @@
   - 실패 이유 : 지금 `Rq` 는 `Bearer ` 뒤 전체를 apiKey 로 보고(`"wrong-api-key <토큰>"`, `"user1 wrong-access-token"`), 쿠키에서도 apiKey 만 읽으므로 세 테스트 모두 `Status expected:<200> but was:<401>`(`401-3`)로 실패한다.
   - 강사 저장소 075 커밋(75강)에는 테스트가 없다. 75강의 동작(액세스 토큰 우선, 실패하면 apiKey)을 이 테스트로 확인한다.
   - `t10`, `t11` 은 일부러 틀린 apiKey 를 함께 보내, 정말 액세스 토큰으로 인증됐는지 확인한다.
+
+### 047-2 액세스 토큰 우선 인증
+
+- **링크**
+- **원인** : 047-1 테스트가 액세스 토큰을 먼저 쓰고, 없거나 유효하지 않으면 apiKey 로 인증하라고 요구한다.
+- **작업**
+  - 수정 : `Rq.getActor()`
+    - 이전 : 헤더 `Bearer ` 뒤 전체(또는 `apiKey` 쿠키)를 apiKey 로 보고 회원 조회
+    - 이후 : 헤더를 공백으로 세 조각(`Bearer`, apiKey, accessToken)까지 나누고, 헤더가 없으면 `apiKey`·`accessToken` 쿠키를 읽는다. apiKey 가 비면 `401-1`. 액세스 토큰이 있고 `payload` 가 유효하면 그 `id` 로 회원을 찾고, 아니면 apiKey 로 찾는다(없으면 `401-3`)
+  - 추가 : `MemberService.payload(accessToken)` — `AuthTokenService` 에 맡김, `MemberService.findById(id)`
+- **설명**
+  - 강사 저장소 075 커밋(75강)과 같고, 이 단계의 `Rq` 는 참조 075 의 `Rq` 와 똑같다. 047-1 테스트를 포함해 모든 테스트(40개)가 통과한다.
+  - apiKey 는 필수, 액세스 토큰은 선택이다. 액세스 토큰이 만료되거나 위조되면 `payload` 가 `null` 이므로 자연스럽게 apiKey 인증으로 넘어간다.
+  - 아직은 토큰의 `id` 로 `findById` 를 해서 DB 조회가 그대로 있다(참조 주석 "임시코드"). 토큰의 정보만으로 회원 객체를 만들어 DB 조회를 없애는 것은 다음 강의에서 한다.
+  - 실행 확인 (user2 로그인으로 받은 액세스 토큰 `<AT>`, 내 정보 API)
+    - `Bearer user2` → `200` (apiKey 만)
+    - `Bearer wrong-api-key <AT>` → `200` 유저2 (토큰 우선)
+    - `Bearer user2 wrong-access-token` → `200` 유저2 (토큰이 틀려 apiKey 로)
+    - `Bearer wrong-api-key wrong-access-token` → `401-3`
+    - 쿠키 `apiKey=wrong; accessToken=<AT>` → `200` 유저2
