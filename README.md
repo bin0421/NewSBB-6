@@ -1108,7 +1108,7 @@
 
 ### 039-2 JWT 생성 유틸
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/0e93f8da16c562fd2798a33593e7816ed1688136)**
 - **원인** : 039-1 테스트가 `Ut.jwt.toString(secret, expireSeconds, body)` 를 요구한다.
 - **작업**
   - 추가 : `Ut`(`com.back.standard.util`)와 중첩 클래스 `Ut.jwt` — `toString(secret, expireSeconds, body)` : `body` 의 항목을 클레임으로 담고, 지금 시각을 `iat`, 지금 + `expireSeconds` 초를 `exp` 로 하여 `secret` 으로 서명한 JWT 문자열을 돌려준다
@@ -1117,3 +1117,15 @@
   - `Ut.jwt.toString(...)` 처럼 소문자 중첩 클래스로 "유틸 안의 jwt 묶음"을 나타낸다. 어디서든 import 하나로 쓸 수 있는 순수 함수라 빈이 아닌 static 메서드로 둔다.
   - `standard` 패키지는 이 프로젝트의 업무(회원·글)와 상관없이 다른 프로젝트에서도 쓸 수 있는 코드를 두는 곳이다.
   - 실행 확인 : 테스트가 출력한 두 JWT(t2, t3)의 내용을 풀어 보면 둘 다 `{"name":"Paul","age":23,"iat":...,"exp":...}` 이다.
+
+### 040-1 액세스 토큰 생성 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 액세스 토큰에는 "누구인지"를 알 수 있는 회원 정보가 들어 있어야, 요청을 받을 때 DB 를 조회하지 않고도 요청자를 알 수 있다(67강). 회원으로 액세스 토큰을 만드는 기능을 먼저 테스트로 적는다.
+- **작업**
+  - 추가 : `AuthTokenServiceTest.t4`("authTokenService.genAccessToken(member);") — user1 로 `authTokenService.genAccessToken(member)` 를 부르면 빈 문자열이 아닌 토큰을 돌려주는지 검사
+  - 추가 : 테스트에 `MemberService` 주입
+- **설명**
+  - 실패 이유 : `AuthTokenService.genAccessToken` 이 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
+  - 강사 저장소 068 커밋(68강)의 테스트 변경과 같다.
+  - 67강 비교 : apiKey 방식은 글 작성 한 번에 SQL 이 두 번(회원 SELECT, 글 INSERT) 실행되지만, 회원 정보가 담긴 액세스 토큰을 쓰면 INSERT 한 번이면 된다.
