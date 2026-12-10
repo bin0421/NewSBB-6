@@ -946,7 +946,7 @@
 
 ### 032-2 샘플 회원 apiKey 를 username 과 같게
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/f8a1c71c1158d793c75024547fb5cd67a93f3f04)**
 - **원인** : 032-1 테스트가 샘플 회원 다섯 명의 apiKey 를 username 과 같게 하라고 요구한다.
 - **작업**
   - 추가 : `Member.modifyApiKey(apiKey)`
@@ -957,3 +957,20 @@
   - 참조처럼 쓰지 않는 `lombok.Setter` import 가 `Member` 에 들어갔다.
   - 실행 확인 : 로그인 없이 `Authorization: Bearer user2` 로 내 정보 → `200` "유저2님의 정보입니다." (로그인으로 받은 user1·user2 의 apiKey 도 5자)
   - 주의 : 운영 환경에서도 apiKey 를 username 으로 바꾸면 누구나 다른 사람인 척할 수 있다. 033 에서 운영 모드가 아닐 때만 바꾸게 한다.
+
+### 033-1 운영 모드가 아닐 때만 샘플 apiKey 변경
+
+- **링크**
+- **원인** : 운영 환경에서도 샘플 회원의 apiKey 가 username 이 되면, username 만 알면 누구나 그 회원인 척할 수 있다. apiKey 를 username 으로 바꾸는 일은 운영 모드가 아닐 때만 해야 한다(54강).
+- **작업**
+  - 추가 : `AppConfig`(`com.back.global.app`) — 생성자로 `Environment` 를 받아 static 필드에 넣고, `isDev()`, `isTest()`, `isProd()`, `isNotProd()` static 메서드 제공
+  - 수정 : `BaseInitData.work1()`
+    - 이전 : `memberX.modifyApiKey(memberX.getUsername())`
+    - 이후 : `if (AppConfig.isNotProd()) memberX.modifyApiKey(memberX.getUsername())`
+- **설명**
+  - 강사 저장소 054 커밋(54강)을 바탕으로 하되 두 가지를 바로잡았다. (결정 사항 15)
+    - 참조는 admin~user3 의 원래 줄을 지우지 않고 if 줄만 더해서, 운영 모드에서도 네 회원의 apiKey 가 바뀐다. 이 저장소는 다섯 회원 모두 if 로만 바꾼다.
+    - 참조의 `isTest()` 는 `!environment.matchesProfiles("test")` 로 반대다. `matchesProfiles("test")` 로 고쳤다.
+  - static 필드는 롬복의 생성자 주입(`@RequiredArgsConstructor`)으로 채울 수 없어, 생성자를 직접 만들어 `AppConfig.environment = environment` 로 넣는다. 그러면 어디서든 `AppConfig.isNotProd()` 처럼 주입 없이 부를 수 있고, `environment.matchesProfiles("prod")` 보다 읽기 쉽다.
+  - 운영 모드는 테스트로 띄우기 어려워 테스트를 따로 추가하지 않았다. 기존 테스트(테스트 모드에서 apiKey 가 username)는 그대로 통과한다.
+  - 실행 확인 : `dev` 프로필로 띄우면 user2 로그인 응답의 apiKey 가 `user2`, `--spring.profiles.active=prod` 로 띄우면 `<UUID>`
