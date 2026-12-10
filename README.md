@@ -1221,7 +1221,7 @@
 
 ### 045 JWT 시크릿 키와 만료 시간을 설정 파일로
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/a727ff126f8917501a29f8a6fa216606c2c14397)**
 - **원인** : JWT 시크릿 키와 액세스 토큰 만료 시간이 코드(서비스와 테스트 두 곳)에 직접 적혀 있다. 환경마다 바꾸기 어렵고 두 곳이 어긋날 수 있다(73강).
 - **작업**
   - 추가 : `application.yaml` 에 `custom.jwt.secretKey`, `custom.accessToken.expirationSeconds: "#{60*20}"`
@@ -1234,3 +1234,15 @@
   - 테스트도 같은 설정 값을 읽으므로, 서비스가 만든 토큰을 테스트가 같은 키로 검증할 수 있다.
   - 이 저장소의 시크릿 키는 강의용 예시 값이다. 실제 서비스라면 공개 저장소에 두지 않고 환경 변수 등으로 넣어야 한다.
   - 실행 확인 : 테스트가 출력한 user1 액세스 토큰 → 헤더 `{"alg":"HS512"}`, 내용 `{"username":"user1","id":3,...}`, `exp - iat = 1200` 초
+
+### 046-1 로그인 액세스 토큰 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 액세스 토큰을 만드는 기능은 생겼지만 클라이언트가 받을 방법이 없다. 로그인하면 apiKey 와 함께 액세스 토큰도 응답 본문과 쿠키로 내려 주고, 로그아웃하면 두 쿠키를 모두 지우도록 테스트를 먼저 바꾼다(74강).
+- **작업**
+  - 수정 : 로그인 테스트(`t3`) — 응답의 `data.accessToken` 이 비어 있지 않고, `accessToken` 쿠키가 값이 있고 `path=/`·HttpOnly 인지 검사
+  - 수정 : 로그아웃 테스트(`t9`) — `accessToken` 쿠키도 값 없음·`Max-Age=0`·`path=/`·HttpOnly 인지 검사
+- **설명**
+  - 실패 이유 : 로그인은 `No value at JSON path "$.data.accessToken"`, 로그아웃은 `accessToken` 쿠키가 없어 `NullPointerException: ... "accessTokenCookie" is null` 로 실패한다.
+  - 강사 저장소 074 커밋(74강)의 테스트 변경과 같고, 한 줄을 바로잡았다. 참조는 로그인 테스트에서 accessToken 쿠키의 HttpOnly 를 확인한다면서 `apiKeyCookie.isHttpOnly()` 를 검사한다. 이 저장소는 `accessTokenCookie.isHttpOnly()` 를 검사한다. (결정 사항 15)
+  - apiKey 는 앞으로도 계속 쓴다(74강). 짧게 쓰는 액세스 토큰이 만료되면 apiKey 로 다시 인증한다.
