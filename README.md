@@ -935,7 +935,7 @@
 
 ### 032-1 샘플 회원 apiKey 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/73a5c721198b6f2fdb8fbde3dcdc66135e7c0804)**
 - **원인** : 샘플 회원의 apiKey 가 실행할 때마다 바뀌는 무작위 UUID 라서, Postman 이나 OpenAPI 문서로 테스트할 때마다 로그인해서 키를 다시 받아야 한다. 개발 편의를 위해 샘플 회원 다섯 명은 apiKey 를 username 과 같게 하는 것을 먼저 테스트로 적는다(53강).
 - **작업**
   - 추가 : `MemberServiceTest.t3`("개발·테스트 환경의 샘플 회원은 apiKey 가 username 과 같다") — system, admin, user1, user2, user3 의 apiKey 가 각자의 username 인지 검사
@@ -943,3 +943,17 @@
   - 실패 이유 : 샘플 회원도 가입할 때 받은 UUID 를 그대로 써서 `expected: "system" but was: "<UUID>"` 로 실패한다.
   - 강사 저장소 053 커밋(53강)에는 테스트가 없다.
   - `t1`(회원마다 apiKey 가 다르다)은 username 이 유니크하므로 바뀐 뒤에도 그대로 통과해야 한다.
+
+### 032-2 샘플 회원 apiKey 를 username 과 같게
+
+- **링크**
+- **원인** : 032-1 테스트가 샘플 회원 다섯 명의 apiKey 를 username 과 같게 하라고 요구한다.
+- **작업**
+  - 추가 : `Member.modifyApiKey(apiKey)`
+  - 수정 : `BaseInitData.work1()` — 다섯 회원을 가입시킨 뒤 각자 `modifyApiKey(getUsername())`
+- **설명**
+  - 강사 저장소 053 커밋(53강)과 같다. 032-1 테스트가 통과하고 기존 테스트도 모두 통과한다.
+  - `work1()` 은 `@Transactional` 이라 메서드가 끝날 때 바뀐 apiKey 가 더티 체킹으로 저장된다.
+  - 참조처럼 쓰지 않는 `lombok.Setter` import 가 `Member` 에 들어갔다.
+  - 실행 확인 : 로그인 없이 `Authorization: Bearer user2` 로 내 정보 → `200` "유저2님의 정보입니다." (로그인으로 받은 user1·user2 의 apiKey 도 5자)
+  - 주의 : 운영 환경에서도 apiKey 를 username 으로 바꾸면 누구나 다른 사람인 척할 수 있다. 033 에서 운영 모드가 아닐 때만 바꾸게 한다.
