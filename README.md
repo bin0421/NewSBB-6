@@ -1176,10 +1176,21 @@
 
 ### 043-1 JWT payload 추출 유틸 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/b3456ab32aa55af7ad46edc0726158a53fc3c56b)**
 - **원인** : 유효한지 아는 것만으로는 부족하고, 토큰에 담긴 내용(누구인지)을 꺼내야 한다. JWT 에서 내용을 `Map` 으로 꺼내는 유틸 함수를 테스트로 먼저 적는다(71강).
 - **작업**
   - 수정 : `AuthTokenServiceTest.t3` — 넣은 내용을 변수 `payload` 로 두고, `Ut.jwt.payload(secret, jwt)` 로 꺼낸 `Map` 에 그 내용이 모두 들어 있는지 검사
 - **설명**
   - 실패 이유 : `Ut.jwt.payload` 가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
   - 강사 저장소 071 커밋(71강)의 테스트 변경과 같다.
+
+### 043-2 JWT payload 추출 유틸
+
+- **링크**
+- **원인** : 043-1 테스트가 `Ut.jwt.payload(secret, jwtStr)` 를 요구한다.
+- **작업**
+  - 추가 : `Ut.jwt.payload(secret, jwtStr)` — 서명을 검증하며 내용을 읽어 `LinkedHashMap` 으로 돌려주고, 유효하지 않으면 `null`
+- **설명**
+  - 강사 저장소 071 커밋(71강)과 같다. 043-1 테스트가 통과한다.
+  - `parseSignedClaims` 가 검증과 내용 읽기를 함께 하므로, 위조·만료된 토큰에서는 내용을 꺼낼 수 없다. 유효하지 않을 때 예외 대신 `null` 을 돌려줘 부르는 쪽이 "인증 정보 없음"으로 다루기 쉽게 한다.
+  - jjwt 의 `Claims` 를 그대로 내보내지 않고 일반 `Map` 으로 바꿔, 유틸을 쓰는 쪽이 jjwt 를 몰라도 되게 한다.
