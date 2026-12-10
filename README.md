@@ -1059,7 +1059,7 @@
 
 ### 037-1 AuthTokenService 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/7d17eb73a02d36d8e53145201234a5f62f717ccd)**
 - **원인** : apiKey 로 인증하면 요청마다 `SELECT * FROM member WHERE api_key = ?` 를 실행해야 한다(61·62강). 서버가 시크릿 키만으로 위조 여부를 확인할 수 있는 JWT 액세스 토큰을 도입하기로 하고(63강), 토큰을 다룰 `AuthTokenService` 가 있어야 한다는 것을 먼저 테스트로 적는다.
 - **작업**
   - 추가 : `AuthTokenServiceTest.t1`("authTokenService 서비스가 존재한다.") — `AuthTokenService` 빈이 주입되는지 검사
@@ -1067,3 +1067,16 @@
   - 실패 이유 : `AuthTokenService` 클래스가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
   - 강사 저장소 064 커밋(64강)의 테스트와 같다.
   - apiKey 는 앞으로 리프레시 토큰(액세스 토큰을 다시 받을 때 쓰는 오래가는 키)으로 쓰고, 짧게 쓰는 액세스 토큰은 JWT 로 만든다(60강).
+
+### 037-2 jjwt 라이브러리와 AuthTokenService 추가
+
+- **링크**
+- **원인** : 037-1 테스트가 `AuthTokenService` 빈을 요구한다. JWT 를 만들고 검사하려면 라이브러리도 필요하다.
+- **작업**
+  - 추가 : `build.gradle.kts` 에 jjwt 0.13.0 — `jjwt-api`(implementation), `jjwt-impl`·`jjwt-jackson`(runtimeOnly)
+  - 추가 : 빈 `AuthTokenService`(`@Service`)
+- **설명**
+  - 강사 저장소 064 커밋(64강)과 같다. 037-1 테스트가 통과한다.
+  - 코드는 `jjwt-api` 의 인터페이스만 쓰고, 실제 구현(`jjwt-impl`)과 JSON 직렬화(`jjwt-jackson`)는 실행할 때만 필요해 `runtimeOnly` 로 둔다.
+  - JWT 를 만들려면 서명 키(시크릿 키), 서명 알고리즘, 담을 내용(클레임), 생성 시각(`iat`), 만료 시각(`exp`)이 필요하다(64강).
+  - 확인 : `runtimeClasspath` 에 jjwt-api·impl·jackson 0.13.0 이 들어간다.
