@@ -1096,7 +1096,7 @@
 
 ### 039-1 JWT 생성 유틸 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/45a76ad1338f145a52444c8a73feea783b019297)**
 - **원인** : 038 처럼 JWT 를 만들 때마다 키 생성, 시각 계산, 빌더 호출을 반복하기는 번거롭다. 시크릿 키·만료 시간(초)·내용만 주면 JWT 문자열을 돌려주는 유틸 함수를 테스트로 먼저 적는다(66강).
 - **작업**
   - 추가 : `AuthTokenServiceTest.t3`("Ut.jwt.toString 를 통해서 JWT 생성, {name="Paul", age=23}") — `Ut.jwt.toString(secret, expireSeconds, Map.of("name", "Paul", "age", 23))` 가 빈 문자열이 아닌 JWT 를 돌려주는지 검사
@@ -1105,3 +1105,15 @@
   - 실패 이유 : `com.back.standard.util` 패키지(`Ut`)가 없어 테스트 컴파일이 실패한다. (`package com.back.standard.util does not exist`)
   - 강사 저장소 066 커밋(66강)의 테스트 변경과 같다.
   - `AuthTokenService` 는 jjwt 를 직접 쓰지 않고 `Ut.jwt` 유틸을 쓰고, `Ut.jwt` 가 jjwt 를 쓰도록 설계한다(65강). 라이브러리 사용 코드가 유틸 한곳에 모인다.
+
+### 039-2 JWT 생성 유틸
+
+- **링크**
+- **원인** : 039-1 테스트가 `Ut.jwt.toString(secret, expireSeconds, body)` 를 요구한다.
+- **작업**
+  - 추가 : `Ut`(`com.back.standard.util`)와 중첩 클래스 `Ut.jwt` — `toString(secret, expireSeconds, body)` : `body` 의 항목을 클레임으로 담고, 지금 시각을 `iat`, 지금 + `expireSeconds` 초를 `exp` 로 하여 `secret` 으로 서명한 JWT 문자열을 돌려준다
+- **설명**
+  - 강사 저장소 066 커밋(66강)과 같다. 039-1 테스트가 통과한다.
+  - `Ut.jwt.toString(...)` 처럼 소문자 중첩 클래스로 "유틸 안의 jwt 묶음"을 나타낸다. 어디서든 import 하나로 쓸 수 있는 순수 함수라 빈이 아닌 static 메서드로 둔다.
+  - `standard` 패키지는 이 프로젝트의 업무(회원·글)와 상관없이 다른 프로젝트에서도 쓸 수 있는 코드를 두는 곳이다.
+  - 실행 확인 : 테스트가 출력한 두 JWT(t2, t3)의 내용을 풀어 보면 둘 다 `{"name":"Paul","age":23,"iat":...,"exp":...}` 이다.
