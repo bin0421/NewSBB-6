@@ -282,3 +282,4 @@ NewSBB-6 진행 기록
 2026-12-10  035-1 OpenAPI 문서에 Bearer 인증 추가
 2026-12-10  035-2 컨트롤러에 OpenAPI 인증 요구 적용
 2026-12-10  036 쿠키 삭제를 setCookie 로 처리
+2026-12-10  037-1 AuthTokenService 테스트 추가 (실패)

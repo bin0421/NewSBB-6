@@ -1043,7 +1043,7 @@
 
 ### 036 쿠키 삭제를 setCookie 로 처리
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/248bc17778dc49140f7acfa05285460747e09319)**
 - **원인** : `setCookie` 와 `deleteCookie` 가 쿠키를 만들고 경로·HttpOnly 를 설정하는 코드를 따로 갖고 있다. 둘의 차이는 "값이 있느냐, 없어서 지우느냐"뿐이다.
 - **작업**
   - 수정 : `Rq.setCookie(name, value)` — `value` 가 `null` 이면 빈 문자열로 바꾸고, 값이 비어 있으면 `maxAge=0`(삭제)
@@ -1056,3 +1056,14 @@
   - 만료 시간을 정하지 않은 로그인 쿠키는 세션 쿠키라 브라우저를 완전히 닫으면 사라진다. `Max-Age` 나 `Expires` 를 주면 그때까지 남는 영구 쿠키가 된다(59강).
   - 실행 확인 : 로그인 → 쿠키로 내 정보 `200` → 로그아웃(`Set-Cookie: apiKey=; Expires=...1970...`) → 내 정보 `401-1` (034-2 와 같음)
   - 60~63강(액세스 토큰과 JWT 설명, apiKey 방식은 요청마다 DB 조회가 필요함)은 코드 변경이 없어 단계로 만들지 않았다.
+
+### 037-1 AuthTokenService 테스트 추가 (실패)
+
+- **링크**
+- **원인** : apiKey 로 인증하면 요청마다 `SELECT * FROM member WHERE api_key = ?` 를 실행해야 한다(61·62강). 서버가 시크릿 키만으로 위조 여부를 확인할 수 있는 JWT 액세스 토큰을 도입하기로 하고(63강), 토큰을 다룰 `AuthTokenService` 가 있어야 한다는 것을 먼저 테스트로 적는다.
+- **작업**
+  - 추가 : `AuthTokenServiceTest.t1`("authTokenService 서비스가 존재한다.") — `AuthTokenService` 빈이 주입되는지 검사
+- **설명**
+  - 실패 이유 : `AuthTokenService` 클래스가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
+  - 강사 저장소 064 커밋(64강)의 테스트와 같다.
+  - apiKey 는 앞으로 리프레시 토큰(액세스 토큰을 다시 받을 때 쓰는 오래가는 키)으로 쓰고, 짧게 쓰는 액세스 토큰은 JWT 로 만든다(60강).
