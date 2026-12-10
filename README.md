@@ -960,7 +960,7 @@
 
 ### 033-1 운영 모드가 아닐 때만 샘플 apiKey 변경
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/d2f5f1d9112f67793194c5f28b664d0c2e476427)**
 - **원인** : 운영 환경에서도 샘플 회원의 apiKey 가 username 이 되면, username 만 알면 누구나 그 회원인 척할 수 있다. apiKey 를 username 으로 바꾸는 일은 운영 모드가 아닐 때만 해야 한다(54강).
 - **작업**
   - 추가 : `AppConfig`(`com.back.global.app`) — 생성자로 `Environment` 를 받아 static 필드에 넣고, `isDev()`, `isTest()`, `isProd()`, `isNotProd()` static 메서드 제공
@@ -974,3 +974,16 @@
   - static 필드는 롬복의 생성자 주입(`@RequiredArgsConstructor`)으로 채울 수 없어, 생성자를 직접 만들어 `AppConfig.environment = environment` 로 넣는다. 그러면 어디서든 `AppConfig.isNotProd()` 처럼 주입 없이 부를 수 있고, `environment.matchesProfiles("prod")` 보다 읽기 쉽다.
   - 운영 모드는 테스트로 띄우기 어려워 테스트를 따로 추가하지 않았다. 기존 테스트(테스트 모드에서 apiKey 가 username)는 그대로 통과한다.
   - 실행 확인 : `dev` 프로필로 띄우면 user2 로그인 응답의 apiKey 가 `user2`, `--spring.profiles.active=prod` 로 띄우면 `<UUID>`
+
+### 033-2 환경 설정을 세터 주입으로 받기
+
+- **링크**
+- **원인** : static 필드에 의존성을 넣는 방법은 생성자 말고 세터로도 할 수 있다(54강). 강의는 두 방법을 차례로 보여 준다.
+- **작업**
+  - 수정 : `AppConfig` 의 `Environment` 주입 방식
+    - 이전 : 생성자 `AppConfig(Environment environment)`
+    - 이후 : `@Autowired public void setEnvironment(Environment environment)`
+- **설명**
+  - 강사 저장소 054-2 커밋(54강)과 같다. 동작은 바뀌지 않아 테스트를 바꾸지 않았고 모두 통과한다.
+  - 스프링은 빈을 만든 뒤 `@Autowired` 가 붙은 세터를 호출해 값을 넣는다. 세터 자체는 static 이 아닌 인스턴스 메서드여야 하고, 그 안에서 static 필드(`AppConfig.environment`)에 대입한다.
+  - 실행 확인 : `dev` → apiKey `user2`, `prod` → `<UUID>` (033-1 과 같음)
