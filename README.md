@@ -1207,7 +1207,7 @@
 
 ### 044-2 액세스 토큰 payload 추출
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/c2232a04696f246aac3172745c4e39f2d0ac6386)**
 - **원인** : 044-1 테스트가 `AuthTokenService.payload(accessToken)` 을 요구한다.
 - **작업**
   - 추가 : `AuthTokenService.payload(accessToken)` — `Ut.jwt.payload` 로 내용을 꺼내 `id`(int), `username`(String)만 담은 `Map` 을 돌려주고, 유효하지 않으면 `null`
@@ -1218,3 +1218,19 @@
   - 강사 저장소 072 커밋(72강)과 같다. 044-1 테스트가 통과한다.
   - 토큰에 다른 값이 더 들어 있어도(`iat`, `exp` 등) 회원을 알아보는 데 필요한 `id`, `username` 만 골라 돌려준다.
   - `genAccessToken` 은 `long id` 를 넣지만, JSON 으로 풀 때 작은 숫자는 `Integer` 로 읽혀서 `(int)` 로 바꿀 수 있다.
+
+### 045 JWT 시크릿 키와 만료 시간을 설정 파일로
+
+- **링크**
+- **원인** : JWT 시크릿 키와 액세스 토큰 만료 시간이 코드(서비스와 테스트 두 곳)에 직접 적혀 있다. 환경마다 바꾸기 어렵고 두 곳이 어긋날 수 있다(73강).
+- **작업**
+  - 추가 : `application.yaml` 에 `custom.jwt.secretKey`, `custom.accessToken.expirationSeconds: "#{60*20}"`
+  - 수정 : `AuthTokenService`, `AuthTokenServiceTest` 의 `secret`, `expireSeconds`
+    - 이전 : 코드에 적은 문자열과 1년(초)
+    - 이후 : `@Value("${custom.jwt.secretKey}")`, `@Value("${custom.accessToken.expirationSeconds}")`
+- **설명**
+  - 강사 저장소 073 커밋(73강)과 같다. 테스트의 기대값은 바꾸지 않았고 모두 통과한다.
+  - 만료 시간은 `#{60*20}`(SpEL 계산식)로 20분이다. 액세스 토큰은 폐기할 수 없으므로(JWT 특성) 짧게 쓰고, 만료되면 apiKey(리프레시 토큰)로 다시 받는다(60강).
+  - 테스트도 같은 설정 값을 읽으므로, 서비스가 만든 토큰을 테스트가 같은 키로 검증할 수 있다.
+  - 이 저장소의 시크릿 키는 강의용 예시 값이다. 실제 서비스라면 공개 저장소에 두지 않고 환경 변수 등으로 넣어야 한다.
+  - 실행 확인 : 테스트가 출력한 user1 액세스 토큰 → 헤더 `{"alg":"HS512"}`, 내용 `{"username":"user1","id":3,...}`, `exp - iat = 1200` 초
