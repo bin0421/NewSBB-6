@@ -990,7 +990,7 @@
 
 ### 034-1 로그아웃 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/b633d5759f7999409d863a0a905595b55319767d)**
 - **원인** : apiKey 쿠키는 HttpOnly 라서 브라우저의 자바스크립트로는 지울 수 없다. 오직 서버(백엔드)만 같은 이름의 쿠키를 만료시켜 지울 수 있으므로 로그아웃 API 가 필요하다(55강). 먼저 테스트로 적는다.
 - **작업**
   - 추가 : `ApiV1MemberControllerTest.t9`("로그아웃") — `DELETE /api/v1/members/logout` → 200, `200-1`, "로그아웃 되었습니다.", 응답의 `apiKey` 쿠키가 값 없음·`Max-Age=0`·`path=/`·HttpOnly
@@ -999,3 +999,20 @@
   - 실패 이유 : 로그아웃 메서드가 없어 `Handler type expected:<...ApiV1MemberController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
   - 강사 저장소 055 커밋(55강)의 테스트(참조 이름 `t6`)와 같다.
   - 브라우저는 `Max-Age=0` 인 쿠키를 받으면 같은 이름·경로의 쿠키를 지운다. 그래서 만들 때와 같은 `path=/` 로 보내야 한다.
+
+### 034-2 로그아웃
+
+- **링크**
+- **원인** : 034-1 테스트가 로그아웃 API 를 요구한다.
+- **작업**
+  - 추가 : `ApiV1MemberController.logout()` — `DELETE /api/v1/members/logout`, `rq.deleteCookie("apiKey")` 후 "로그아웃 되었습니다."
+  - 추가 : `Rq.deleteCookie(name)` — 값이 빈 쿠키를 `path=/`, HttpOnly, `maxAge=0` 으로 응답에 추가
+  - 삭제 : 회원 컨트롤러의 쓰이지 않던 `Cookie`, `HttpServletResponse` import
+- **설명**
+  - 강사 저장소 055-2 커밋(55강)과 같다. 034-1 테스트가 통과한다.
+  - 로그아웃은 서버의 상태를 바꾸지 않는다. 브라우저에게 "이 쿠키를 지워라"라고 알리는 것뿐이므로, 앱처럼 apiKey 를 헤더로 보내는 클라이언트는 자기가 저장한 키를 직접 지워야 한다.
+  - 실행 확인 (쿠키 저장소를 쓰는 curl)
+    - user2 로그인 → `Set-Cookie: apiKey=user2; Path=/; HttpOnly`, 쿠키로 내 정보 → `200`
+    - 로그아웃 → `Set-Cookie: apiKey=; Expires=Thu, 01 Jan 1970 00:00:10 GMT; Path=/; HttpOnly` (톰캣은 `Max-Age=0` 을 과거 만료 시각으로 적는다)
+    - 로그아웃 뒤 내 정보 → `401-1` "로그인 후 이용해주세요."
+  - 56강(OpenAPI 문서에서도 쿠키 덕분에 로그인·로그아웃이 된다)은 코드 변경이 없어 단계로 만들지 않았다.
