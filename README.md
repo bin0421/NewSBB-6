@@ -1197,10 +1197,24 @@
 
 ### 044-1 액세스 토큰 payload 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/d07774dc62c425311dd14960f363c15f3676e7f8)**
 - **원인** : 액세스 토큰을 받으면 "몇 번 회원, 어떤 username"인지를 꺼내야 한다. 시크릿 키는 `AuthTokenService` 안에서만 알면 되므로, 토큰만 주면 회원 정보를 돌려주는 메서드를 테스트로 먼저 적는다(72강).
 - **작업**
   - 수정 : `AuthTokenServiceTest.t4` — user1 의 액세스 토큰을 `authTokenService.payload(accessToken)` 으로 풀면 `id`, `username` 이 user1 과 같은지 검사
 - **설명**
   - 실패 이유 : `AuthTokenService.payload` 가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
   - 강사 저장소 072 커밋(72강)의 테스트 변경과 같다.
+
+### 044-2 액세스 토큰 payload 추출
+
+- **링크**
+- **원인** : 044-1 테스트가 `AuthTokenService.payload(accessToken)` 을 요구한다.
+- **작업**
+  - 추가 : `AuthTokenService.payload(accessToken)` — `Ut.jwt.payload` 로 내용을 꺼내 `id`(int), `username`(String)만 담은 `Map` 을 돌려주고, 유효하지 않으면 `null`
+  - 수정 : 시크릿 키와 만료 시간
+    - 이전 : `genAccessToken` 안에 직접 적은 값
+    - 이후 : 필드 `secret`, `expireSeconds` — 토큰을 만들 때와 읽을 때 같은 값을 써야 하므로 한곳에 둔다
+- **설명**
+  - 강사 저장소 072 커밋(72강)과 같다. 044-1 테스트가 통과한다.
+  - 토큰에 다른 값이 더 들어 있어도(`iat`, `exp` 등) 회원을 알아보는 데 필요한 `id`, `username` 만 골라 돌려준다.
+  - `genAccessToken` 은 `long id` 를 넣지만, JSON 으로 풀 때 작은 숫자는 `Integer` 로 읽혀서 `(int)` 로 바꿀 수 있다.
