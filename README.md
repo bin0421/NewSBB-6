@@ -1002,7 +1002,7 @@
 
 ### 034-2 로그아웃
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/8b4bd7195e5742d7e277dacd28168ea48b59b98b)**
 - **원인** : 034-1 테스트가 로그아웃 API 를 요구한다.
 - **작업**
   - 추가 : `ApiV1MemberController.logout()` — `DELETE /api/v1/members/logout`, `rq.deleteCookie("apiKey")` 후 "로그아웃 되었습니다."
@@ -1016,3 +1016,15 @@
     - 로그아웃 → `Set-Cookie: apiKey=; Expires=Thu, 01 Jan 1970 00:00:10 GMT; Path=/; HttpOnly` (톰캣은 `Max-Age=0` 을 과거 만료 시각으로 적는다)
     - 로그아웃 뒤 내 정보 → `401-1` "로그인 후 이용해주세요."
   - 56강(OpenAPI 문서에서도 쿠키 덕분에 로그인·로그아웃이 된다)은 코드 변경이 없어 단계로 만들지 않았다.
+
+### 035-1 OpenAPI 문서에 Bearer 인증 추가
+
+- **링크**
+- **원인** : OpenAPI 문서(Swagger UI)에서 API 를 직접 호출할 때 `Authorization` 헤더를 넣을 방법이 없다. 쿠키를 쓰면 문서에서 로그인한 뒤 호출할 수는 있지만(56강), 앱처럼 헤더로 인증하는 경우도 문서에서 시험할 수 있어야 한다(57강).
+- **작업**
+  - 추가 : `SpringDocConfig` 에 `@SecurityScheme(name = "bearerAuth", type = HTTP, scheme = "bearer", bearerFormat = "JWT")`
+- **설명**
+  - 강사 저장소 057 커밋(57강)과 같다. 문서 설정만 바뀌어 테스트를 바꾸지 않았고 모두 통과한다.
+  - `@SecurityScheme` 은 OpenAPI 문서에 "이 API 는 Bearer 토큰으로 인증한다"는 인증 방식을 등록한다. Swagger UI 에 Authorize 버튼이 생기고, 거기에 입력한 값이 `Authorization: Bearer <값>` 으로 붙는다.
+  - 아직 각 API 가 이 인증 방식을 쓴다고 표시하지 않아, 입력한 값이 요청에 붙지 않는다. (035-2 에서 다룬다)
+  - 실행 확인 : `/v3/api-docs/apiV1` 의 `components.securitySchemes` 에 `"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}` 가 생기고, API 별 `security` 항목은 아직 없다.
