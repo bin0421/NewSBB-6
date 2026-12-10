@@ -1144,7 +1144,7 @@
 
 ### 041 JWT 검증·payload 추출 학습 테스트
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/b9c9557b4d13de7c6a019a9ba29a5b688d860206)**
 - **원인** : JWT 를 받는 쪽은 서명이 맞는지(위조·만료가 아닌지) 확인하고 내용(payload)을 꺼내야 한다. 유틸로 만들기 전에 jjwt 로 어떻게 하는지 학습 테스트로 익힌다(69강).
 - **작업**
   - 수정 : `AuthTokenServiceTest.t2` — 만든 JWT 를 `Jwts.parser().verifyWith(secretKey).build().parseSignedClaims(jwt).getPayload()` 로 검증하며 읽고, 꺼낸 내용에 처음 넣은 `{name="Paul", age=23}` 이 모두 들어 있는지 검사
@@ -1152,3 +1152,13 @@
   - 강사 저장소 069 커밋(69강)과 같다. 라이브러리 사용법을 확인하는 학습 테스트라 처음부터 통과하므로 (실패) 커밋 없이 한 커밋으로 했다. (결정 사항 14)
   - `parseSignedClaims` 는 서명이 시크릿 키와 맞지 않거나 만료됐으면 예외를 던지고, 맞으면 내용(`Claims`)을 돌려준다. 즉 "검증"과 "내용 꺼내기"가 한 번에 된다.
   - 꺼낸 내용에는 넣은 값 외에 `iat`, `exp` 도 들어 있으므로 `isEqualTo` 가 아니라 `containsAllEntriesOf` 로 비교한다.
+
+### 042-1 JWT 유효성 검사 유틸 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 041 에서 익힌 JWT 검증을 매번 파서 빌더로 쓰지 않도록, "이 시크릿 키로 서명된 유효한 JWT 인가"만 알려 주는 유틸 함수를 테스트로 먼저 적는다(70강).
+- **작업**
+  - 수정 : `AuthTokenServiceTest.t3` — `Ut.jwt.toString` 으로 만든 JWT 를 `Ut.jwt.isValid(secret, jwt)` 가 `true` 로 판단하는지 검사
+- **설명**
+  - 실패 이유 : `Ut.jwt.isValid` 가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
+  - 강사 저장소 070 커밋(70강)의 테스트 변경과 같다.
