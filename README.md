@@ -1031,7 +1031,7 @@
 
 ### 035-2 컨트롤러에 OpenAPI 인증 요구 적용
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/a13bc34728112bf64187dc1cadc5091b3a5bf7b1)**
 - **원인** : 035-1 에서 인증 방식을 등록했지만, 각 API 가 그 방식을 쓴다고 표시하지 않아 Swagger UI 에서 입력한 값이 요청에 붙지 않는다.
 - **작업**
   - 추가 : 회원·글·댓글 컨트롤러 클래스에 `@SecurityRequirement(name = "bearerAuth")`
@@ -1040,3 +1040,19 @@
   - 클래스에 붙이면 그 클래스의 모든 API 에 적용된다. 이제 Swagger UI 의 Authorize 에 apiKey(샘플 회원은 `user1` 등)를 넣으면 모든 요청에 `Authorization: Bearer <값>` 이 붙는다.
   - 실행 확인 : `/v3/api-docs/apiV1` 의 API 14개에 `"security":[{"bearerAuth":[]}]` 가 생긴다.
   - 58강(글 쓰기에서 인증이 처리되는 흐름 설명)은 코드 변경이 없어 단계로 만들지 않았다.
+
+### 036 쿠키 삭제를 setCookie 로 처리
+
+- **링크**
+- **원인** : `setCookie` 와 `deleteCookie` 가 쿠키를 만들고 경로·HttpOnly 를 설정하는 코드를 따로 갖고 있다. 둘의 차이는 "값이 있느냐, 없어서 지우느냐"뿐이다.
+- **작업**
+  - 수정 : `Rq.setCookie(name, value)` — `value` 가 `null` 이면 빈 문자열로 바꾸고, 값이 비어 있으면 `maxAge=0`(삭제)
+  - 수정 : `Rq.deleteCookie(name)`
+    - 이전 : 쿠키를 직접 만들어 `path=/`, HttpOnly, `maxAge=0` 설정
+    - 이후 : `setCookie(name, null)`
+- **설명**
+  - 강사 저장소 059 커밋(59강)과 같다. 동작은 바뀌지 않는 리팩터링이라 테스트를 바꾸지 않았고 모두 통과한다.
+  - 쿠키 설정(경로, HttpOnly)이 한곳에만 있으니, 앞으로 설정이 바뀌어도 만들 때와 지울 때가 어긋나지 않는다. 경로가 다르면 브라우저가 다른 쿠키로 보고 지우지 않는다.
+  - 만료 시간을 정하지 않은 로그인 쿠키는 세션 쿠키라 브라우저를 완전히 닫으면 사라진다. `Max-Age` 나 `Expires` 를 주면 그때까지 남는 영구 쿠키가 된다(59강).
+  - 실행 확인 : 로그인 → 쿠키로 내 정보 `200` → 로그아웃(`Set-Cookie: apiKey=; Expires=...1970...`) → 내 정보 `401-1` (034-2 와 같음)
+  - 60~63강(액세스 토큰과 JWT 설명, apiKey 방식은 요청마다 DB 조회가 필요함)은 코드 변경이 없어 단계로 만들지 않았다.
