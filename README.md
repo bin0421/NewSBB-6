@@ -1083,7 +1083,7 @@
 
 ### 038 jjwt 로 JWT 생성 학습 테스트
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/9428a547d13983a2973dfc8acce4e9938f36f532)**
 - **원인** : 우리 코드로 JWT 를 만들기 전에, jjwt 라이브러리를 어떻게 쓰는지 테스트 코드로 익힌다(65강).
 - **작업**
   - 추가 : `AuthTokenServiceTest.t2`("jjwt 최신 방식으로 JWT 생성, {name="Paul", age=23}") — 시크릿 키 문자열로 `Keys.hmacShaKeyFor` 키를 만들고, `Jwts.builder()` 에 내용(`claims`)·생성 시각(`issuedAt`)·만료 시각(1년 뒤)·서명(`signWith`)을 넣어 `compact()` 로 JWT 문자열을 만든다
@@ -1093,3 +1093,15 @@
     - 즉 JWT 는 암호화가 아니라 인코딩이다. 누구나 내용을 볼 수 있으므로 비밀번호 같은 민감한 정보를 넣으면 안 된다(65강).
     - 서명은 시크릿 키가 있어야 만들 수 있어서, 내용을 바꾸면 서명이 맞지 않게 되어 위조를 알아챌 수 있다.
   - 알고리즘을 따로 정하지 않으면 jjwt 가 키 길이에 맞는 HMAC-SHA 를 고른다. 이 시크릿 키는 72바이트라 HS512 가 쓰였다.
+
+### 039-1 JWT 생성 유틸 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 038 처럼 JWT 를 만들 때마다 키 생성, 시각 계산, 빌더 호출을 반복하기는 번거롭다. 시크릿 키·만료 시간(초)·내용만 주면 JWT 문자열을 돌려주는 유틸 함수를 테스트로 먼저 적는다(66강).
+- **작업**
+  - 추가 : `AuthTokenServiceTest.t3`("Ut.jwt.toString 를 통해서 JWT 생성, {name="Paul", age=23}") — `Ut.jwt.toString(secret, expireSeconds, Map.of("name", "Paul", "age", 23))` 가 빈 문자열이 아닌 JWT 를 돌려주는지 검사
+  - 수정 : 시크릿 키와 만료 시간(1년, 초 단위)을 테스트 클래스 필드 `secret`, `expireSeconds` 로 빼고 `t2` 도 이 필드를 쓰게 함
+- **설명**
+  - 실패 이유 : `com.back.standard.util` 패키지(`Ut`)가 없어 테스트 컴파일이 실패한다. (`package com.back.standard.util does not exist`)
+  - 강사 저장소 066 커밋(66강)의 테스트 변경과 같다.
+  - `AuthTokenService` 는 jjwt 를 직접 쓰지 않고 `Ut.jwt` 유틸을 쓰고, `Ut.jwt` 가 jjwt 를 쓰도록 설계한다(65강). 라이브러리 사용 코드가 유틸 한곳에 모인다.
