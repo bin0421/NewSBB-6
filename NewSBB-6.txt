@@ -284,3 +284,4 @@ NewSBB-6 진행 기록
 2026-12-10  036 쿠키 삭제를 setCookie 로 처리
 2026-12-10  037-1 AuthTokenService 테스트 추가 (실패)
 2026-12-10  037-2 jjwt 라이브러리와 AuthTokenService 추가
+2026-12-10  038 jjwt 로 JWT 생성 학습 테스트

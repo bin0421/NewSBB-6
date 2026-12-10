@@ -1070,7 +1070,7 @@
 
 ### 037-2 jjwt 라이브러리와 AuthTokenService 추가
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/f8e0c08cc00dab072e9faea6e1ac3d97f47cd4cb)**
 - **원인** : 037-1 테스트가 `AuthTokenService` 빈을 요구한다. JWT 를 만들고 검사하려면 라이브러리도 필요하다.
 - **작업**
   - 추가 : `build.gradle.kts` 에 jjwt 0.13.0 — `jjwt-api`(implementation), `jjwt-impl`·`jjwt-jackson`(runtimeOnly)
@@ -1080,3 +1080,16 @@
   - 코드는 `jjwt-api` 의 인터페이스만 쓰고, 실제 구현(`jjwt-impl`)과 JSON 직렬화(`jjwt-jackson`)는 실행할 때만 필요해 `runtimeOnly` 로 둔다.
   - JWT 를 만들려면 서명 키(시크릿 키), 서명 알고리즘, 담을 내용(클레임), 생성 시각(`iat`), 만료 시각(`exp`)이 필요하다(64강).
   - 확인 : `runtimeClasspath` 에 jjwt-api·impl·jackson 0.13.0 이 들어간다.
+
+### 038 jjwt 로 JWT 생성 학습 테스트
+
+- **링크**
+- **원인** : 우리 코드로 JWT 를 만들기 전에, jjwt 라이브러리를 어떻게 쓰는지 테스트 코드로 익힌다(65강).
+- **작업**
+  - 추가 : `AuthTokenServiceTest.t2`("jjwt 최신 방식으로 JWT 생성, {name="Paul", age=23}") — 시크릿 키 문자열로 `Keys.hmacShaKeyFor` 키를 만들고, `Jwts.builder()` 에 내용(`claims`)·생성 시각(`issuedAt`)·만료 시각(1년 뒤)·서명(`signWith`)을 넣어 `compact()` 로 JWT 문자열을 만든다
+- **설명**
+  - 강사 저장소 065 커밋(65강)과 같다. 우리 코드가 아니라 라이브러리 사용법을 확인하는 학습 테스트라 처음부터 통과하므로 (실패) 커밋 없이 한 커밋으로 했다. (결정 사항 14)
+  - JWT 는 `헤더.내용.서명` 세 부분을 Base64URL 로 이어 붙인 문자열이다. 테스트가 출력한 JWT 를 시크릿 키 없이 Base64 로 풀어 보니 헤더는 `{"alg":"HS512"}`, 내용은 `{"age":23,"name":"Paul","iat":...,"exp":...}` 였다.
+    - 즉 JWT 는 암호화가 아니라 인코딩이다. 누구나 내용을 볼 수 있으므로 비밀번호 같은 민감한 정보를 넣으면 안 된다(65강).
+    - 서명은 시크릿 키가 있어야 만들 수 있어서, 내용을 바꾸면 서명이 맞지 않게 되어 위조를 알아챌 수 있다.
+  - 알고리즘을 따로 정하지 않으면 jjwt 가 키 길이에 맞는 HMAC-SHA 를 고른다. 이 시크릿 키는 72바이트라 HS512 가 쓰였다.
