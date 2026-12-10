@@ -1186,7 +1186,7 @@
 
 ### 043-2 JWT payload 추출 유틸
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/e61ccd80f0caabc56068e3aa9694f6cf46aa0e00)**
 - **원인** : 043-1 테스트가 `Ut.jwt.payload(secret, jwtStr)` 를 요구한다.
 - **작업**
   - 추가 : `Ut.jwt.payload(secret, jwtStr)` — 서명을 검증하며 내용을 읽어 `LinkedHashMap` 으로 돌려주고, 유효하지 않으면 `null`
@@ -1194,3 +1194,13 @@
   - 강사 저장소 071 커밋(71강)과 같다. 043-1 테스트가 통과한다.
   - `parseSignedClaims` 가 검증과 내용 읽기를 함께 하므로, 위조·만료된 토큰에서는 내용을 꺼낼 수 없다. 유효하지 않을 때 예외 대신 `null` 을 돌려줘 부르는 쪽이 "인증 정보 없음"으로 다루기 쉽게 한다.
   - jjwt 의 `Claims` 를 그대로 내보내지 않고 일반 `Map` 으로 바꿔, 유틸을 쓰는 쪽이 jjwt 를 몰라도 되게 한다.
+
+### 044-1 액세스 토큰 payload 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 액세스 토큰을 받으면 "몇 번 회원, 어떤 username"인지를 꺼내야 한다. 시크릿 키는 `AuthTokenService` 안에서만 알면 되므로, 토큰만 주면 회원 정보를 돌려주는 메서드를 테스트로 먼저 적는다(72강).
+- **작업**
+  - 수정 : `AuthTokenServiceTest.t4` — user1 의 액세스 토큰을 `authTokenService.payload(accessToken)` 으로 풀면 `id`, `username` 이 user1 과 같은지 검사
+- **설명**
+  - 실패 이유 : `AuthTokenService.payload` 가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
+  - 강사 저장소 072 커밋(72강)의 테스트 변경과 같다.
