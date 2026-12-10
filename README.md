@@ -1249,7 +1249,7 @@
 
 ### 046-2 로그인 때 액세스 토큰 발급
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/d34dd7f0f1512f43f9347f3a629776299b9374a3)**
 - **원인** : 046-1 테스트가 로그인 응답에 액세스 토큰(본문·쿠키)을, 로그아웃에 액세스 토큰 쿠키 삭제를 요구한다.
 - **작업**
   - 수정 : `MemberLoginResBody`
@@ -1265,3 +1265,17 @@
   - `AuthTokenServiceTest` 는 같은 패키지라 `public` 을 빼도 그대로 부를 수 있다.
   - 실행 확인 : user2 로그인 → `Set-Cookie: apiKey=user2` 와 `Set-Cookie: accessToken=<JWT>`(둘 다 `Path=/; HttpOnly`), 본문에 `"accessToken":"<JWT>"`. 로그아웃 → 두 쿠키 모두 만료.
   - 아직 인증(`Rq.getActor`)은 apiKey 만 쓴다. 047 에서 액세스 토큰을 먼저 쓰게 한다.
+
+### 047-1 액세스 토큰 우선 인증 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 로그인으로 액세스 토큰을 받아도, 인증할 때는 여전히 apiKey 로 회원을 조회한다. 액세스 토큰이 있고 유효하면 그것을 먼저 쓰고, 없거나 유효하지 않으면 apiKey 로 인증하도록 테스트를 먼저 적는다(75강). apiKey 는 필수, 액세스 토큰은 선택이다.
+- **작업**
+  - 추가 : `ApiV1MemberControllerTest`
+    - `t10` 헤더 `Authorization: Bearer wrong-api-key <user1 액세스 토큰>` → 200, user1 의 정보 (헤더에는 `Bearer apiKey accessToken` 순서로 공백으로 나눠 담는다)
+    - `t11` 쿠키 `apiKey=wrong-api-key`, `accessToken=<user1 액세스 토큰>` → 200, user1 의 정보
+    - `t12` 헤더 `Authorization: Bearer user1 wrong-access-token` → 액세스 토큰이 유효하지 않으므로 apiKey 로 인증해 200, user1 의 정보
+- **설명**
+  - 실패 이유 : 지금 `Rq` 는 `Bearer ` 뒤 전체를 apiKey 로 보고(`"wrong-api-key <토큰>"`, `"user1 wrong-access-token"`), 쿠키에서도 apiKey 만 읽으므로 세 테스트 모두 `Status expected:<200> but was:<401>`(`401-3`)로 실패한다.
+  - 강사 저장소 075 커밋(75강)에는 테스트가 없다. 75강의 동작(액세스 토큰 우선, 실패하면 apiKey)을 이 테스트로 확인한다.
+  - `t10`, `t11` 은 일부러 틀린 apiKey 를 함께 보내, 정말 액세스 토큰으로 인증됐는지 확인한다.
