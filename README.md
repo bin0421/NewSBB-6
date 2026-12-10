@@ -977,7 +977,7 @@
 
 ### 033-2 환경 설정을 세터 주입으로 받기
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/374c1ba0ea1f7ec0bca42e83307af3e5b1d64649)**
 - **원인** : static 필드에 의존성을 넣는 방법은 생성자 말고 세터로도 할 수 있다(54강). 강의는 두 방법을 차례로 보여 준다.
 - **작업**
   - 수정 : `AppConfig` 의 `Environment` 주입 방식
@@ -987,3 +987,15 @@
   - 강사 저장소 054-2 커밋(54강)과 같다. 동작은 바뀌지 않아 테스트를 바꾸지 않았고 모두 통과한다.
   - 스프링은 빈을 만든 뒤 `@Autowired` 가 붙은 세터를 호출해 값을 넣는다. 세터 자체는 static 이 아닌 인스턴스 메서드여야 하고, 그 안에서 static 필드(`AppConfig.environment`)에 대입한다.
   - 실행 확인 : `dev` → apiKey `user2`, `prod` → `<UUID>` (033-1 과 같음)
+
+### 034-1 로그아웃 테스트 추가 (실패)
+
+- **링크**
+- **원인** : apiKey 쿠키는 HttpOnly 라서 브라우저의 자바스크립트로는 지울 수 없다. 오직 서버(백엔드)만 같은 이름의 쿠키를 만료시켜 지울 수 있으므로 로그아웃 API 가 필요하다(55강). 먼저 테스트로 적는다.
+- **작업**
+  - 추가 : `ApiV1MemberControllerTest.t9`("로그아웃") — `DELETE /api/v1/members/logout` → 200, `200-1`, "로그아웃 되었습니다.", 응답의 `apiKey` 쿠키가 값 없음·`Max-Age=0`·`path=/`·HttpOnly
+  - 수정 : `MockMvcRequestBuilders` 의 `get`, `post` 개별 import 를 `*` 로
+- **설명**
+  - 실패 이유 : 로그아웃 메서드가 없어 `Handler type expected:<...ApiV1MemberController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
+  - 강사 저장소 055 커밋(55강)의 테스트(참조 이름 `t6`)와 같다.
+  - 브라우저는 `Max-Age=0` 인 쿠키를 받으면 같은 이름·경로의 쿠키를 지운다. 그래서 만들 때와 같은 `path=/` 로 보내야 한다.
