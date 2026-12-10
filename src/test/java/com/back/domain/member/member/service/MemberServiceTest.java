@@ -39,4 +39,12 @@ public class MemberServiceTest {
 
         assertThat(member.getApiKey()).isNotBlank();
     }
+
+    @Test
+    @DisplayName("개발·테스트 환경의 샘플 회원은 apiKey 가 username 과 같다")
+    void t3() {
+        Stream.of("system", "admin", "user1", "user2", "user3")
+                .map(username -> memberService.findByUsername(username).get())
+                .forEach(member -> assertThat(member.getApiKey()).isEqualTo(member.getUsername()));
+    }
 }

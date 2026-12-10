@@ -932,3 +932,14 @@
     - 접두어 없이 키만 → `401-2`, `Bearer wrong-api-key` → `401-3`, 인증 정보 없음 → `401-1`
     - 헤더 없이 쿠키 `apiKey=<user1 키>` → `200` "유저1님의 정보입니다."
     - 쿠키 `apiKey=<user2 키>` 로 user1 의 1번 글 수정 → `403-1` "1번 글 수정 권한이 없습니다."
+
+### 032-1 샘플 회원 apiKey 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 샘플 회원의 apiKey 가 실행할 때마다 바뀌는 무작위 UUID 라서, Postman 이나 OpenAPI 문서로 테스트할 때마다 로그인해서 키를 다시 받아야 한다. 개발 편의를 위해 샘플 회원 다섯 명은 apiKey 를 username 과 같게 하는 것을 먼저 테스트로 적는다(53강).
+- **작업**
+  - 추가 : `MemberServiceTest.t3`("개발·테스트 환경의 샘플 회원은 apiKey 가 username 과 같다") — system, admin, user1, user2, user3 의 apiKey 가 각자의 username 인지 검사
+- **설명**
+  - 실패 이유 : 샘플 회원도 가입할 때 받은 UUID 를 그대로 써서 `expected: "system" but was: "<UUID>"` 로 실패한다.
+  - 강사 저장소 053 커밋(53강)에는 테스트가 없다.
+  - `t1`(회원마다 apiKey 가 다르다)은 username 이 유니크하므로 바뀐 뒤에도 그대로 통과해야 한다.
