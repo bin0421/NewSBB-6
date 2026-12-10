@@ -1237,7 +1237,7 @@
 
 ### 046-1 로그인 액세스 토큰 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/ab6fd34d16ee1fd90babcf7128c48b356f56873e)**
 - **원인** : 액세스 토큰을 만드는 기능은 생겼지만 클라이언트가 받을 방법이 없다. 로그인하면 apiKey 와 함께 액세스 토큰도 응답 본문과 쿠키로 내려 주고, 로그아웃하면 두 쿠키를 모두 지우도록 테스트를 먼저 바꾼다(74강).
 - **작업**
   - 수정 : 로그인 테스트(`t3`) — 응답의 `data.accessToken` 이 비어 있지 않고, `accessToken` 쿠키가 값이 있고 `path=/`·HttpOnly 인지 검사
@@ -1246,3 +1246,22 @@
   - 실패 이유 : 로그인은 `No value at JSON path "$.data.accessToken"`, 로그아웃은 `accessToken` 쿠키가 없어 `NullPointerException: ... "accessTokenCookie" is null` 로 실패한다.
   - 강사 저장소 074 커밋(74강)의 테스트 변경과 같고, 한 줄을 바로잡았다. 참조는 로그인 테스트에서 accessToken 쿠키의 HttpOnly 를 확인한다면서 `apiKeyCookie.isHttpOnly()` 를 검사한다. 이 저장소는 `accessTokenCookie.isHttpOnly()` 를 검사한다. (결정 사항 15)
   - apiKey 는 앞으로도 계속 쓴다(74강). 짧게 쓰는 액세스 토큰이 만료되면 apiKey 로 다시 인증한다.
+
+### 046-2 로그인 때 액세스 토큰 발급
+
+- **링크**
+- **원인** : 046-1 테스트가 로그인 응답에 액세스 토큰(본문·쿠키)을, 로그아웃에 액세스 토큰 쿠키 삭제를 요구한다.
+- **작업**
+  - 수정 : `MemberLoginResBody`
+    - 이전 : `(item, apiKey)`
+    - 이후 : `(item, apiKey, accessToken)`
+  - 수정 : `ApiV1MemberController.login` — `memberService.genAccessToken(member)` 로 토큰을 만들어 `accessToken` 쿠키와 응답 본문에 담는다
+  - 수정 : `ApiV1MemberController.logout` — `accessToken` 쿠키도 삭제
+  - 추가 : `MemberService.genAccessToken(member)` — `AuthTokenService` 에 맡긴다
+  - 수정 : `AuthTokenService.genAccessToken`, `payload` 의 `public` 제거(같은 패키지에서만 쓸 수 있음)
+- **설명**
+  - 강사 저장소 074-2 커밋(74강)과 같다. 046-1 테스트가 통과한다.
+  - `AuthTokenService` 를 밖에 드러내지 않고 이미 널리 쓰이는 `MemberService` 를 통해서만 쓰게 한다. 다른 클래스가 `AuthTokenService` 의 존재를 몰라도 되어 전체 구조가 단순해진다. 그렇다고 기능을 모두 `MemberService` 로 옮기면 클래스가 너무 커져 단일 책임 원칙에 어긋나므로, 구현은 `AuthTokenService` 에 두고 `MemberService` 가 위임한다(75강 설명).
+  - `AuthTokenServiceTest` 는 같은 패키지라 `public` 을 빼도 그대로 부를 수 있다.
+  - 실행 확인 : user2 로그인 → `Set-Cookie: apiKey=user2` 와 `Set-Cookie: accessToken=<JWT>`(둘 다 `Path=/; HttpOnly`), 본문에 `"accessToken":"<JWT>"`. 로그아웃 → 두 쿠키 모두 만료.
+  - 아직 인증(`Rq.getActor`)은 apiKey 만 쓴다. 047 에서 액세스 토큰을 먼저 쓰게 한다.
