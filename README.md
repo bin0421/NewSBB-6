@@ -1019,7 +1019,7 @@
 
 ### 035-1 OpenAPI 문서에 Bearer 인증 추가
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/fe82ed59f63046b89820bfa0424ead57b9e35a3b)**
 - **원인** : OpenAPI 문서(Swagger UI)에서 API 를 직접 호출할 때 `Authorization` 헤더를 넣을 방법이 없다. 쿠키를 쓰면 문서에서 로그인한 뒤 호출할 수는 있지만(56강), 앱처럼 헤더로 인증하는 경우도 문서에서 시험할 수 있어야 한다(57강).
 - **작업**
   - 추가 : `SpringDocConfig` 에 `@SecurityScheme(name = "bearerAuth", type = HTTP, scheme = "bearer", bearerFormat = "JWT")`
@@ -1028,3 +1028,15 @@
   - `@SecurityScheme` 은 OpenAPI 문서에 "이 API 는 Bearer 토큰으로 인증한다"는 인증 방식을 등록한다. Swagger UI 에 Authorize 버튼이 생기고, 거기에 입력한 값이 `Authorization: Bearer <값>` 으로 붙는다.
   - 아직 각 API 가 이 인증 방식을 쓴다고 표시하지 않아, 입력한 값이 요청에 붙지 않는다. (035-2 에서 다룬다)
   - 실행 확인 : `/v3/api-docs/apiV1` 의 `components.securitySchemes` 에 `"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}` 가 생기고, API 별 `security` 항목은 아직 없다.
+
+### 035-2 컨트롤러에 OpenAPI 인증 요구 적용
+
+- **링크**
+- **원인** : 035-1 에서 인증 방식을 등록했지만, 각 API 가 그 방식을 쓴다고 표시하지 않아 Swagger UI 에서 입력한 값이 요청에 붙지 않는다.
+- **작업**
+  - 추가 : 회원·글·댓글 컨트롤러 클래스에 `@SecurityRequirement(name = "bearerAuth")`
+- **설명**
+  - 강사 저장소 057-2 커밋(57강)과 같다. 문서 설정만 바뀌어 테스트를 바꾸지 않았고 모두 통과한다.
+  - 클래스에 붙이면 그 클래스의 모든 API 에 적용된다. 이제 Swagger UI 의 Authorize 에 apiKey(샘플 회원은 `user1` 등)를 넣으면 모든 요청에 `Authorization: Bearer <값>` 이 붙는다.
+  - 실행 확인 : `/v3/api-docs/apiV1` 의 API 14개에 `"security":[{"bearerAuth":[]}]` 가 생긴다.
+  - 58강(글 쓰기에서 인증이 처리되는 흐름 설명)은 코드 변경이 없어 단계로 만들지 않았다.
