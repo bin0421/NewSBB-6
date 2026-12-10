@@ -1120,7 +1120,7 @@
 
 ### 040-1 액세스 토큰 생성 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/bfe0bce74ba20ffbad6087fa3d551654b2f3559a)**
 - **원인** : 액세스 토큰에는 "누구인지"를 알 수 있는 회원 정보가 들어 있어야, 요청을 받을 때 DB 를 조회하지 않고도 요청자를 알 수 있다(67강). 회원으로 액세스 토큰을 만드는 기능을 먼저 테스트로 적는다.
 - **작업**
   - 추가 : `AuthTokenServiceTest.t4`("authTokenService.genAccessToken(member);") — user1 로 `authTokenService.genAccessToken(member)` 를 부르면 빈 문자열이 아닌 토큰을 돌려주는지 검사
@@ -1129,3 +1129,15 @@
   - 실패 이유 : `AuthTokenService.genAccessToken` 이 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
   - 강사 저장소 068 커밋(68강)의 테스트 변경과 같다.
   - 67강 비교 : apiKey 방식은 글 작성 한 번에 SQL 이 두 번(회원 SELECT, 글 INSERT) 실행되지만, 회원 정보가 담긴 액세스 토큰을 쓰면 INSERT 한 번이면 된다.
+
+### 040-2 액세스 토큰 생성
+
+- **링크**
+- **원인** : 040-1 테스트가 `AuthTokenService.genAccessToken(member)` 를 요구한다.
+- **작업**
+  - 추가 : `AuthTokenService.genAccessToken(member)` — 회원의 `id`, `username` 을 내용으로 담아 `Ut.jwt.toString` 으로 JWT 를 만든다(시크릿 키 문자열, 만료 1년을 코드에 직접 적음)
+- **설명**
+  - 강사 저장소 068 커밋(68강)과 같다. 040-1 테스트가 통과한다.
+  - 액세스 토큰은 보통 사용자 인증 정보를 담은 토큰을 말하고, 보통 JWT 로 만든다(68강).
+  - 시크릿 키와 만료 시간이 코드에 박혀 있다. 044 에서 필드로, 045 에서 설정 파일로 옮긴다.
+  - 실행 확인 : 테스트가 출력한 user1 의 액세스 토큰 내용을 풀면 `{"username":"user1","id":3,"iat":...,"exp":...}` 이다.
