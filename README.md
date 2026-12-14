@@ -1561,7 +1561,7 @@
 
 ### 057-2 관리자만 관리자 회원 API 사용
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/59c0a9bf04c76777357ba30a059fc37af77c038a)**
 - **원인** : 057-1 테스트가 관리자 회원 API 를 관리자만 쓰게 하라고 요구한다.
 - **작업**
   - 추가 : `Member.isAdmin()` — username 이 `system` 또는 `admin` 이면 관리자
@@ -1571,3 +1571,14 @@
   - 관리자 여부를 username 으로만 판단하므로, 액세스 토큰으로 만든 회원 객체(id·username·이름만 있음)로도 바로 판단할 수 있다.
   - 관리자 API 를 늘릴 때마다 메서드마다 "인증 → 관리자 확인" 두 줄을 반복해야 한다. 스프링 시큐리티는 이런 페이지(API 주소) 단위의 접근 권한 체크를 컨트롤러에 들어오기 전에 한곳에서 하게 해 준다(90강). 글 수정 시 작성자 확인처럼 데이터마다 다른 권한 체크는 시큐리티가 말하는 인가가 아니다.
   - 실행 확인 : `/api/v1/adm/members/1` 에 `Bearer admin` → `200`, `Bearer user1` → `403-1` "권한이 없습니다.", 인증 정보 없음 → `401-1`
+
+### 058-1 관리자 글 개수 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 관리자가 볼 글 통계 API(`GET /api/v1/adm/posts/count`, 전체 글 개수)가 필요하다. 먼저 테스트로 적는다(94강).
+- **작업**
+  - 추가 : 빈 `ApiV1AdmPostController`(`/api/v1/adm/posts`)
+  - 추가 : `ApiV1AdmPostControllerTest.t1`("count") — 응답의 `all` 이 전체 글 수와 같은지 검사
+- **설명**
+  - 실패 이유 : 처리할 메서드가 없어 `Handler type expected:<...ApiV1AdmPostController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
+  - 강사 저장소 094 커밋(94강)과 같다. 테스트가 컨트롤러 클래스를 쓰므로 빈 컨트롤러를 함께 넣는다.
