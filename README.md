@@ -1732,7 +1732,7 @@
 
 ### 063-2 순환 참조 해결 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/1a8b1e9be10a419da0dc6aeba5a51d1c266243ff)**
 - **원인** : 063-1 의 빈 순환 참조(`customAuthenticationFilter` → `rq` → `memberService` → `securityConfig` → `customAuthenticationFilter`)로 애플리케이션이 시작되지 않는다. 고리의 한 곳을 끊는다(108, 109강).
 - **작업**
   - 수정 : `PasswordEncoder` 빈의 위치
@@ -1743,3 +1743,14 @@
   - 실패 이유 : 애플리케이션은 다시 시작되지만, 필터가 이제 `Authorization` 헤더가 Bearer 형식인지 직접 검사해 `ServiceException("401-2", ...)` 를 던진다. 필터에서 난 예외는 컨트롤러 밖이라 `@RestControllerAdvice` 가 처리하지 못해, 025-1 에서 넣은 글 `t14`("with not Bearer authorization header")가 401 응답 대신 `ServiceException: 401-2 : Authorization 헤더가 Bearer 형식이 아닙니다.` 예외로 실패한다. 나머지 50개는 통과한다.
     - 참조에는 이 테스트가 없어 111강에서야 같은 문제(참조 t11 실패)가 드러나고 112강에서 고친다. 84강 때와 같이 참조 순서대로 진행하고, 066 에서 다시 통과한다. (결정 사항 16)
   - 실행 확인 : `Bearer user2 abc` 로 내 정보 → `200`, 필터 로그에 `apiKey : user2`, `accessToken : abc`. 로그인 요청은 필터가 바로 통과시켜 인증 정보 로그가 없다.
+
+### 064 인증 정보 없는 요청은 필터 통과 (실패)
+
+- **링크**
+- **원인** : 필터는 모든 요청을 검사하지만, 로그인하지 않은 사람도 쓸 수 있는 요청(글 목록 보기 등)이 있다. 필터는 "누구인지 확인"만 하고, 인증 정보가 없다고 막지는 않는다. 막을지 말지는 시큐리티의 다른 설정이 정한다(110강).
+- **작업**
+  - 수정 : `CustomAuthenticationFilter` — apiKey 와 accessToken 이 둘 다 비어 있으면 바로 다음 필터로 넘긴다(`isApiKeyExists`, `isAccessTokenExists`)
+- **설명**
+  - 강사 저장소 110 커밋(110강)과 같다. 지금은 두 갈래 모두 `filterChain.doFilter` 로 끝나 동작은 같고, 065 에서 인증 정보가 있을 때만 인증하는 코드가 그 뒤에 붙는다.
+  - 비유 : 이 필터는 모든 사람의 신분증을 확인만 하는 경비원이고, 입장 여부는 다른 경비원이 정한다(110강).
+  - 실패 이유 : 063-2 와 같다. 글 `t14`(Bearer 형식 아님)가 필터 예외로 실패한다(066 에서 통과). 나머지 50개는 통과한다.
