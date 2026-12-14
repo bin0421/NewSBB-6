@@ -1660,7 +1660,7 @@
 
 ### 061-2 비밀번호 암호화
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/c5b8075bb36efaaebe9df0143fbd9dae6d1db662)**
 - **원인** : 061-1 테스트가 비밀번호를 암호화해서 저장하고 `checkPassword` 로 비교하라고 요구한다.
 - **작업**
   - 추가 : `SecurityConfig.passwordEncoder()` — `BCryptPasswordEncoder` 빈
@@ -1674,3 +1674,15 @@
   - BCrypt 는 되돌릴 수 없는(단방향) 해시다. 같은 비밀번호도 매번 다른 무작위 값(솔트)을 섞어 다른 결과가 나오므로 `equals` 로 비교할 수 없고, `matches` 가 저장된 값에서 솔트를 꺼내 같은 방식으로 다시 계산해 비교한다.
   - 샘플 회원도 `join` 으로 만들므로 함께 암호화된다.
   - 실행 확인 : user1 / `1234` 로그인 → `200-1`, 틀린 비밀번호 → `401-2`. DB 의 `password` 컬럼은 모두 `$2a$10$...`(BCrypt, 60자)로 저장된다.
+
+### 062-1 커스텀 인증 필터 추가
+
+- **링크**
+- **원인** : 시큐리티는 우리의 apiKey·JWT·쿠키 인증을 모른다. 시큐리티가 최종 인증 여부를 판단하기 전에, 우리 필터가 먼저 요청의 인증 정보를 읽어 시큐리티가 이해할 수 있는 형태로 바꿔 줘야 한다(102강). 그 필터의 뼈대를 만든다(105강).
+- **작업**
+  - 추가 : `CustomAuthenticationFilter`(`com.back.global.security`) — `OncePerRequestFilter` 를 상속한 `@Component`. 요청 주소를 `logger.debug` 로 남기고 다음 필터로 넘긴다(`filterChain.doFilter`)
+- **설명**
+  - 강사 저장소 105 커밋에 105-3 커밋을 합친 단계다. 참조는 처음에 `System.out.println` 으로 찍었다가 105-3 에서 `logger.debug` 로 바꾸는데, 이 저장소는 처음부터 `logger.debug` 를 쓴다. (결정 사항 16) 테스트를 바꾸지 않았고 모두 통과한다.
+  - `OncePerRequestFilter` 는 한 요청에서 한 번만 실행되도록 보장하는 필터다. 필터는 컨트롤러보다 먼저, 요청이 서버에 들어오자마자 가로채 검사할 수 있다(100강).
+  - 필터를 `@Component` 로 등록하면 스프링 부트가 자동으로 서블릿 필터로도 등록해 모든 요청에서 실행된다. 아직 시큐리티 필터 체인 안의 정해진 자리에 있지는 않다(062-2).
+  - 실행 확인 : 기본 로그 레벨(INFO)에서는 필터 로그가 0줄이다. 실행 옵션 `--logging.level.com.back=DEBUG` 로 잠깐 띄워 보니 요청마다 `Processing request for /api/v1/posts/1` 같은 줄이 찍혀, 필터가 실행되고 있음을 확인했다. (062-3 에서 설정 파일로 DEBUG 를 켠다)
