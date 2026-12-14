@@ -1299,3 +1299,15 @@
     - `Bearer user2 wrong-access-token` → `200` 유저2 (토큰이 틀려 apiKey 로)
     - `Bearer wrong-api-key wrong-access-token` → `401-3`
     - 쿠키 `apiKey=wrong; accessToken=<AT>` → `200` 유저2
+
+### 048 글 작성 액세스 토큰 인증 테스트
+
+- **링크**
+- **원인** : 047 에서 내 정보 API 로 확인한 "액세스 토큰 우선" 인증이 글 작성처럼 데이터를 바꾸는 API 에서도 똑같이 되는지 테스트로 확인해 둔다(81강).
+- **작업**
+  - 추가 : 글 작성 테스트 `t15`("글 쓰기, with wrong apiKey, with valid accessToken") — 헤더 `Bearer wrong-api-key <user1 액세스 토큰>` 으로 글 작성 → 201
+  - 추가 : 글 작성 테스트 `t16`("글 쓰기, with wrong apiKey cookie, with valid accessToken cookie") — 쿠키 `apiKey=wrong-api-key`, `accessToken=<user1 액세스 토큰>` 으로 글 작성 → 201
+- **설명**
+  - 강사 저장소 081 커밋(81강)의 테스트와 같다. 참조 이름은 `t14`, `t15` 인데 이 저장소에는 `t14`(Bearer 형식 아님)가 이미 있어 `t15`, `t16` 으로 붙였다.
+  - 047-2 에서 이미 되는 동작이라 처음부터 통과하므로 (실패) 커밋 없이 한 커밋으로 했다. (결정 사항 16)
+  - apiKey 가 틀려도 액세스 토큰이 맞으면 요청은 성공한다. 76~80강 정리 : 액세스 토큰은 DB 없이 시크릿 키로 검증하므로 빠르지만 폐기할 수 없어 만료를 짧게 하고, 만료되면 apiKey(리프레시 토큰)로 다시 받는다.
