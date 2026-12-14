@@ -1477,7 +1477,7 @@
 
 ### 054-2 관리자 회원 다건조회 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/9ed89679605ef27f6e5d3fadca0d79aa96c57b5e)**
 - **원인** : 054-1 테스트가 관리자용 회원 다건조회 API 를 요구한다.
 - **작업**
   - 추가 : `ApiV1AdmMemberController`(`/api/v1/adm/members`) — `getItems()` 가 전체 회원을 `MemberDto` 목록으로 응답
@@ -1486,3 +1486,17 @@
   - 강사 저장소 090 커밋(90강)과 같다.
   - 실패 이유 : `MemberDto` 에는 username 이 없어 `No value at JSON path "$[0].username"` 으로 실패한다. 관리자는 회원의 아이디까지 봐야 하므로 054-3 에서 username 을 담은 DTO 로 바꾼다. (결정 사항 16)
   - 아직 아무나 이 API 를 부를 수 있다. 스프링 시큐리티가 없다면 관리자용 API 마다 "인증 → 관리자인지 확인" 코드를 직접 넣어야 한다(90강, 057 에서 다룬다).
+
+### 054-3 회원 응답에 username 추가
+
+- **링크**
+- **원인** : 관리자용 회원 목록에는 아이디(username)도 보여야 하는데, 일반 응답용 `MemberDto` 에는 없다.
+- **작업**
+  - 추가 : `MemberWithUsernameDto(id, createDate, modifyDate, username, name)`
+  - 수정 : `ApiV1AdmMemberController.getItems` 의 응답
+    - 이전 : `List<MemberDto>`
+    - 이후 : `List<MemberWithUsernameDto>`
+- **설명**
+  - 강사 저장소 090-2 커밋(90강)과 같다. 054-1 테스트가 통과한다.
+  - `MemberDto` 에 username 을 더하지 않고 따로 DTO 를 만든다. 일반 사용자가 받는 응답(글 작성자 등)에는 다른 회원의 아이디를 드러낼 필요가 없기 때문이다(최소 공개 원칙, 8강).
+  - 실행 확인 : 인증 정보 없이 `GET /api/v1/adm/members` → `200`, 회원 다섯 명이 username 과 함께 나온다. 아직 아무나 볼 수 있다(057 에서 막는다).
