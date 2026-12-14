@@ -1757,7 +1757,7 @@
 
 ### 065 필터에서 인증 처리 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/758101496770eb11b595c4e1626044a8af7b00a5)**
 - **원인** : 인증은 요청마다 딱 한 번, 컨트롤러에 들어가기 전에 하면 된다. 필터가 apiKey·accessToken 중 하나라도 있으면 직접 인증하도록 `Rq.getActor()` 의 인증 코드를 필터로 가져온다(111강).
 - **작업**
   - 수정 : `CustomAuthenticationFilter` — 인증 정보가 있으면 `Rq.getActor()` 와 같은 순서로 인증한다
@@ -1768,3 +1768,21 @@
 - **설명**
   - 강사 저장소 111 커밋(111강)과 같다. 지금은 `Rq.getActor()` 와 인증 코드가 중복된다. 인증을 필터에서 한 번만 하게 되면 `Rq` 쪽 코드는 나중에 없앤다(111강).
   - 실패 이유 : 필터가 던진 `ServiceException` 이 처리되지 않는다. 강의가 말한 대로 없는 apiKey 테스트 `t11` 이 `ServiceException: 401-3 : API 키가 유효하지 않습니다.` 로 실패하고, 063-2 부터 실패 중인 `t14`(Bearer 형식 아님)도 그대로 실패한다. 나머지 49개는 통과한다. 강의가 보여 주는 실패라 (실패) 로 커밋한다. (결정 사항 16)
+
+### 066 필터 인증 실패 응답 처리
+
+- **링크**
+- **원인** : 필터에서 던진 `ServiceException` 은 컨트롤러 밖이라 `@RestControllerAdvice` 가 처리하지 못한다. 필터에서는 예외를 직접 잡아 응답을 써야 한다(112강).
+- **작업**
+  - 수정 : `CustomAuthenticationFilter.doFilterInternal` — 기존 로직을 `work(...)` 로 옮기고, `ServiceException` 을 잡아 `RsData` 의 상태 코드와 `resultCode`·`msg` 를 JSON 으로 직접 쓴다
+  - 수정 : 없는 apiKey 테스트(`t11`), Bearer 형식 아님 테스트(`t14`) — `handlerType`, `methodName` 검사 삭제
+- **설명**
+  - 강사 저장소 112 커밋(112강)과 같다. 063-2 부터 실패하던 `t14` 와 065 부터 실패하던 `t11` 이 다시 통과하고, 모든 테스트(51개)가 통과한다.
+  - 이제 apiKey 가 틀리면 컨트롤러에 들어가기 전에 필터에서 막힌다(입구컷). 컨트롤러가 실행되지 않으므로 테스트에서 처리한 컨트롤러·메서드를 검사할 수 없어 그 두 줄을 뺀다. 참조는 `t11` 만 바꾸지만, 이 저장소에는 `t14` 도 있어 함께 바꿨다.
+  - 인증 정보가 아예 없으면 필터는 통과시키고 컨트롤러의 `rq.getActor()` 가 `401-1` 로 응답한다(064).
+  - 알려진 문제 (참조와 같음, 결정 사항 16) : 응답의 Content-Type 을 `application/json`(charset 없음)으로 정해서, 실제 서버에서는 한글 메시지가 깨진다. MockMvc 테스트는 JSON 을 UTF-8 로 읽어 통과한다.
+  - 실행 확인 (글 작성)
+    - `Bearer wrong-api-key` → `401` / `"resultCode": "401-3"`, `"msg": "API ?? ???? ????."` (한글 깨짐, 응답 헤더 `Content-Type: application/json;charset=ISO-8859-1`)
+    - `Authorization: user2`(Bearer 없음) → `401` / `"resultCode": "401-2"` (메시지 깨짐)
+    - 인증 정보 없음 → `401` / `401-1` "로그인 후 이용해주세요." (컨트롤러에서 응답해 정상)
+    - `Bearer user2` → `201`
