@@ -1771,7 +1771,7 @@
 
 ### 066 필터 인증 실패 응답 처리
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/194062ef71938a48c1ace253f6a56e4339891493)**
 - **원인** : 필터에서 던진 `ServiceException` 은 컨트롤러 밖이라 `@RestControllerAdvice` 가 처리하지 못한다. 필터에서는 예외를 직접 잡아 응답을 써야 한다(112강).
 - **작업**
   - 수정 : `CustomAuthenticationFilter.doFilterInternal` — 기존 로직을 `work(...)` 로 옮기고, `ServiceException` 을 잡아 `RsData` 의 상태 코드와 `resultCode`·`msg` 를 JSON 으로 직접 쓴다
