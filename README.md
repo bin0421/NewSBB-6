@@ -1715,7 +1715,7 @@
 
 ### 063-1 필터에서 인증 정보 읽기 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/993a5f6f9df5c391a2ae4c0660a8c58835cfeb69)**
 - **원인** : 필터가 인증하려면 먼저 요청에서 apiKey 와 액세스 토큰을 읽어야 한다. 인증이 필요 없는 요청(API 가 아닌 주소, 로그인·로그아웃·가입)은 그대로 통과시킨다(108강).
 - **작업**
   - 수정 : `CustomAuthenticationFilter` — `Rq` 를 주입받아
@@ -1729,3 +1729,17 @@
     - `customAuthenticationFilter` → `rq` → `memberService` → `securityConfig` → `customAuthenticationFilter` …
     - 필터는 `Rq` 가, `Rq` 는 `MemberService` 가, `MemberService` 는 `PasswordEncoder` 가 필요한데, `PasswordEncoder` 빈은 `SecurityConfig` 에 있고 `SecurityConfig` 는 다시 필터가 필요하다. 스프링은 기본으로 순환 참조를 허용하지 않는다.
   - 참조의 가입 주소 `/api/v1/members/join` 은 이 프로젝트의 실제 가입 주소(`POST /api/v1/members`)와 다르다(참조와 같음). 가입 요청에는 보통 인증 정보가 없어 064 이후 필터가 그대로 통과시키므로 지금은 문제가 되지 않는다.
+
+### 063-2 순환 참조 해결 (실패)
+
+- **링크**
+- **원인** : 063-1 의 빈 순환 참조(`customAuthenticationFilter` → `rq` → `memberService` → `securityConfig` → `customAuthenticationFilter`)로 애플리케이션이 시작되지 않는다. 고리의 한 곳을 끊는다(108, 109강).
+- **작업**
+  - 수정 : `PasswordEncoder` 빈의 위치
+    - 이전 : `SecurityConfig.passwordEncoder()`
+    - 이후 : `AppConfig.passwordEncoder()`
+- **설명**
+  - 강사 저장소 108-2 커밋(108강)과 같다. `MemberService` 가 `SecurityConfig` 대신 `AppConfig` 에서 `PasswordEncoder` 를 받으므로 고리가 끊긴다.
+  - 실패 이유 : 애플리케이션은 다시 시작되지만, 필터가 이제 `Authorization` 헤더가 Bearer 형식인지 직접 검사해 `ServiceException("401-2", ...)` 를 던진다. 필터에서 난 예외는 컨트롤러 밖이라 `@RestControllerAdvice` 가 처리하지 못해, 025-1 에서 넣은 글 `t14`("with not Bearer authorization header")가 401 응답 대신 `ServiceException: 401-2 : Authorization 헤더가 Bearer 형식이 아닙니다.` 예외로 실패한다. 나머지 50개는 통과한다.
+    - 참조에는 이 테스트가 없어 111강에서야 같은 문제(참조 t11 실패)가 드러나고 112강에서 고친다. 84강 때와 같이 참조 순서대로 진행하고, 066 에서 다시 통과한다. (결정 사항 16)
+  - 실행 확인 : `Bearer user2 abc` 로 내 정보 → `200`, 필터 로그에 `apiKey : user2`, `accessToken : abc`. 로그인 요청은 필터가 바로 통과시켜 인증 정보 로그가 없다.
