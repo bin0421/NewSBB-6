@@ -1677,7 +1677,7 @@
 
 ### 062-1 커스텀 인증 필터 추가
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/3b46fee9ab4bb2b8be6a651ca9d79f4825f6719c)**
 - **원인** : 시큐리티는 우리의 apiKey·JWT·쿠키 인증을 모른다. 시큐리티가 최종 인증 여부를 판단하기 전에, 우리 필터가 먼저 요청의 인증 정보를 읽어 시큐리티가 이해할 수 있는 형태로 바꿔 줘야 한다(102강). 그 필터의 뼈대를 만든다(105강).
 - **작업**
   - 추가 : `CustomAuthenticationFilter`(`com.back.global.security`) — `OncePerRequestFilter` 를 상속한 `@Component`. 요청 주소를 `logger.debug` 로 남기고 다음 필터로 넘긴다(`filterChain.doFilter`)
@@ -1686,3 +1686,15 @@
   - `OncePerRequestFilter` 는 한 요청에서 한 번만 실행되도록 보장하는 필터다. 필터는 컨트롤러보다 먼저, 요청이 서버에 들어오자마자 가로채 검사할 수 있다(100강).
   - 필터를 `@Component` 로 등록하면 스프링 부트가 자동으로 서블릿 필터로도 등록해 모든 요청에서 실행된다. 아직 시큐리티 필터 체인 안의 정해진 자리에 있지는 않다(062-2).
   - 실행 확인 : 기본 로그 레벨(INFO)에서는 필터 로그가 0줄이다. 실행 옵션 `--logging.level.com.back=DEBUG` 로 잠깐 띄워 보니 요청마다 `Processing request for /api/v1/posts/1` 같은 줄이 찍혀, 필터가 실행되고 있음을 확인했다. (062-3 에서 설정 파일로 DEBUG 를 켠다)
+
+### 062-2 커스텀 인증 필터를 시큐리티 필터 체인에 등록
+
+- **링크**
+- **원인** : 062-1 의 필터는 서블릿 필터로만 돌 뿐, 시큐리티 필터 체인 안에서 언제 실행되는지 정해져 있지 않다. 시큐리티가 인증 여부를 판단하기 전에(`UsernamePasswordAuthenticationFilter` 자리보다 앞) 실행돼야 한다(102, 105강).
+- **작업**
+  - 수정 : `SecurityConfig` — `CustomAuthenticationFilter` 를 주입받아 `addFilterBefore(customAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)`
+- **설명**
+  - 강사 저장소 105-2 커밋(105강)과 같다. 테스트를 바꾸지 않았고 모두 통과한다.
+  - 실행 확인 : `--logging.level.org.springframework.security.web=DEBUG` 로 띄우면 시큐리티 필터 체인이 이 순서로 찍힌다.
+    `DisableEncodeUrlFilter` → `WebAsyncManagerIntegrationFilter` → `SecurityContextHolderFilter` → `HeaderWriterFilter` → `LogoutFilter` → **`CustomAuthenticationFilter`** → `RequestCacheAwareFilter` → `SecurityContextHolderAwareRequestFilter` → `AnonymousAuthenticationFilter` → `ExceptionTranslationFilter` → `AuthorizationFilter`
+  - 폼 로그인을 켜지 않아 `UsernamePasswordAuthenticationFilter` 자체는 체인에 없지만, `addFilterBefore` 는 그 필터의 순서 값을 기준으로 자리를 잡는다. 인가를 맡는 `AuthorizationFilter` 보다 앞이라, 우리 필터가 인증 정보를 먼저 채울 수 있다.
