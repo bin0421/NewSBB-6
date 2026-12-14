@@ -1647,7 +1647,7 @@
 
 ### 061-1 비밀번호 암호화 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/22a334afd51584b91bda6fd2f61c4854b43387b5)**
 - **원인** : 비밀번호를 평문으로 저장하고 있다. 해킹당하면 원문이 그대로 털리고, 내부 직원도 볼 수 있으며, 법으로도 암호화가 정해져 있다(104강). 비밀번호를 복호화할 수 없는 방식으로 저장하고, 로그인할 때는 같은 방식으로 비교하도록 테스트를 먼저 적는다.
 - **작업**
   - 추가 : `MemberServiceTest.t4`("비밀번호는 암호화해서 저장하고, 맞는 비밀번호인지 확인할 수 있다")
@@ -1657,3 +1657,20 @@
   - 실패 이유 : `MemberService.checkPassword` 가 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
   - 강사 저장소 104 커밋(104강)에는 테스트가 없다.
   - 참조 104 의 `checkPassword` 는 불일치를 `401-1` 로 응답하지만, 이 저장소는 013 에서 정한 `401-2` 를 유지한다(없는 아이디가 `401-1`). (결정 사항 17)
+
+### 061-2 비밀번호 암호화
+
+- **링크**
+- **원인** : 061-1 테스트가 비밀번호를 암호화해서 저장하고 `checkPassword` 로 비교하라고 요구한다.
+- **작업**
+  - 추가 : `SecurityConfig.passwordEncoder()` — `BCryptPasswordEncoder` 빈
+  - 수정 : `MemberService.join` — 저장하기 전에 `passwordEncoder.encode(password)`
+  - 추가 : `MemberService.checkPassword(member, password)` — `passwordEncoder.matches` 가 거짓이면 `ServiceException("401-2", "비밀번호가 일치하지 않습니다.")`
+  - 수정 : `ApiV1MemberController.login` 의 비밀번호 비교
+    - 이전 : `member.getPassword().equals(reqBody.password())`
+    - 이후 : `memberService.checkPassword(member, reqBody.password())`
+- **설명**
+  - 강사 저장소 104 커밋(104강)과 같고, 불일치 응답 코드만 `401-1` 대신 `401-2` 로 했다. (결정 사항 17) 061-1 테스트와 기존 로그인 테스트(틀린 비밀번호 `401-2`)가 모두 통과한다.
+  - BCrypt 는 되돌릴 수 없는(단방향) 해시다. 같은 비밀번호도 매번 다른 무작위 값(솔트)을 섞어 다른 결과가 나오므로 `equals` 로 비교할 수 없고, `matches` 가 저장된 값에서 솔트를 꺼내 같은 방식으로 다시 계산해 비교한다.
+  - 샘플 회원도 `join` 으로 만들므로 함께 암호화된다.
+  - 실행 확인 : user1 / `1234` 로그인 → `200-1`, 틀린 비밀번호 → `401-2`. DB 의 `password` 컬럼은 모두 `$2a$10$...`(BCrypt, 60자)로 저장된다.
