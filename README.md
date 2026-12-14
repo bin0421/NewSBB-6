@@ -1539,7 +1539,7 @@
 
 ### 056-2 관리자 회원 단건조회
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/74ca3f8d71465674627c252acd106591e34a0308)**
 - **원인** : 056-1 테스트가 관리자용 회원 단건조회 API 를 요구한다.
 - **작업**
   - 추가 : `ApiV1AdmMemberController.getItem(id)` — `GET /api/v1/adm/members/{id}`, `MemberWithUsernameDto` 로 응답
@@ -1547,3 +1547,14 @@
   - 강사 저장소 092-2 커밋(92강)과 같다. 056-1 테스트가 통과한다.
   - 없는 회원이면 `findById(id).get()` 의 `NoSuchElementException` 을 002 의 처리기가 `404-1` 로 바꾼다.
   - 실행 확인 : `/api/v1/adm/members/1` → `200` / `"username":"system","name":"시스템"`, `/99` → `404-1`. 아직 아무나 볼 수 있다(057 에서 막는다).
+
+### 057-1 관리자 권한 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 관리자용 회원 API(목록·단건)를 아무나 부를 수 있다. 관리자 역할을 가진 회원만 쓸 수 있어야 한다는 것을 먼저 테스트로 적는다(93강).
+- **작업**
+  - 수정 : 다건조회·단건조회 테스트(`t1`, `t2`) — admin 의 apiKey 를 `Authorization` 헤더에 담아 요청
+  - 추가 : `t3`("다건조회, without permission"), `t4`("단건조회, without permission") — user1 의 apiKey 로 요청하면 403, `403-1`, "권한이 없습니다."
+- **설명**
+  - 실패 이유 : 아직 권한을 확인하지 않아 `t3`, `t4` 가 `Status expected:<403> but was:<200>` 으로 실패한다.
+  - 강사 저장소 093 커밋(93강)의 테스트와 같다.
