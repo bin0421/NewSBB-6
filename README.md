@@ -1574,7 +1574,7 @@
 
 ### 058-1 관리자 글 개수 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/776afe509bc41565d1139ccaee51894c74ec3564)**
 - **원인** : 관리자가 볼 글 통계 API(`GET /api/v1/adm/posts/count`, 전체 글 개수)가 필요하다. 먼저 테스트로 적는다(94강).
 - **작업**
   - 추가 : 빈 `ApiV1AdmPostController`(`/api/v1/adm/posts`)
@@ -1582,3 +1582,13 @@
 - **설명**
   - 실패 이유 : 처리할 메서드가 없어 `Handler type expected:<...ApiV1AdmPostController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
   - 강사 저장소 094 커밋(94강)과 같다. 테스트가 컨트롤러 클래스를 쓰므로 빈 컨트롤러를 함께 넣는다.
+
+### 058-2 관리자 글 개수 API
+
+- **링크**
+- **원인** : 058-1 테스트가 관리자 글 개수 API 를 요구한다.
+- **작업**
+  - 추가 : `ApiV1AdmPostController.count()` — `GET /api/v1/adm/posts/count`, 응답 `AdmPostCountResBody(all)` 에 `postService.count()`
+- **설명**
+  - 강사 저장소 094-2 커밋(94강)과 같다. 058-1 테스트가 통과한다.
+  - 실행 확인 : 인증 정보 없이 요청해도 `200` / `{"all":3}`. 아직 아무나 볼 수 있다(058-3, 058-4 에서 막는다).
