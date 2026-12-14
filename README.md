@@ -1516,7 +1516,7 @@
 
 ### 055-2 내 정보 응답 형식 간소화
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/4abe2eea945e190871ac72a8eedda6e1f6185480)**
 - **원인** : 055-1 테스트가 내 정보를 `RsData` 없이 회원 정보 그대로(username 포함) 응답하라고 요구한다.
 - **작업**
   - 수정 : `ApiV1MemberController.me` 의 응답
@@ -1526,3 +1526,13 @@
   - 강사 저장소 091-2 커밋(91강)과 같다. 055-1 테스트가 통과한다.
   - 응답 본문에 `resultCode` 가 없어도 `ResponseAspect` 는 `RsData` 를 돌려주는 메서드에만 걸리므로 상태 코드는 기본값 200 이다.
   - 실행 확인 : `Bearer user2` → `200` / `{"id":4,"createDate":...,"modifyDate":...,"username":"user2","name":"유저2"}`, 인증 정보 없음 → `401-1` (오류는 그대로 `RsData`)
+
+### 056-1 관리자 회원 단건조회 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 관리자가 회원 한 명의 정보를 볼 API(`GET /api/v1/adm/members/{id}`)가 없다. 먼저 테스트로 적는다(92강).
+- **작업**
+  - 추가 : `ApiV1AdmMemberControllerTest.t2`("단건조회") — 1번 회원을 조회하면 id·날짜·username·이름이 그 회원과 같은지 검사
+- **설명**
+  - 실패 이유 : 처리할 메서드가 없어 `Handler type expected:<...ApiV1AdmMemberController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
+  - 강사 저장소 092 커밋(92강)의 테스트와 같다.
