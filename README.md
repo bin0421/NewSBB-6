@@ -1374,10 +1374,22 @@
 
 ### 051-1 액세스 토큰 이름 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/578eca4fd6bc16bc0f4a24cfd46cc705183fe9ec)**
 - **원인** : 이름은 응답마다 자주 쓰이는데 토큰에 없어서, 이름이 필요할 때마다 회원을 조회해야 한다. 클레임이 늘어나는 것이 좋지는 않지만(토큰이 커지고 쿠키는 모든 요청에 붙는다, 85강) 이름까지는 넣는 편이 가성비가 좋다(86강). 토큰에서 이름도 꺼낼 수 있어야 한다는 것을 먼저 테스트로 적는다.
 - **작업**
   - 수정 : `AuthTokenServiceTest.t4` — `authTokenService.payload(accessToken)` 결과에 `id`, `username` 과 함께 `name` 도 들어 있는지 검사
 - **설명**
   - 실패 이유 : 토큰에 이름이 없어 `Expecting map: {"id"=3, "username"="user1"} to contain entries: ["name"="유저1", ...]` 로 실패한다. (049-1 부터 실패 중인 `t10`, `t11` 도 그대로 실패)
   - 강사 저장소 086 커밋(86강)의 테스트 변경과 같다.
+
+### 051-2 액세스 토큰에 이름 추가 (실패)
+
+- **링크**
+- **원인** : 051-1 테스트가 액세스 토큰에 이름을 요구한다.
+- **작업**
+  - 수정 : `AuthTokenService.genAccessToken` — 내용에 `name` 추가
+  - 수정 : `AuthTokenService.payload` — `id`, `username` 과 함께 `name` 도 돌려줌
+- **설명**
+  - 강사 저장소 086-2 커밋(86강)과 같다. 051-1 테스트가 통과한다.
+  - 실패 이유 : `Rq` 는 아직 토큰의 이름을 쓰지 않고 `new Member(id, username)` 로 만들어 `t10`, `t11` 이 이름 `null` 로 실패한다(051-3 에서 통과).
+  - 실행 확인 : 테스트가 출력한 user1 의 액세스 토큰 내용 → `{"username":"user1","id":3,"name":"유저1","iat":...,"exp":...}`
