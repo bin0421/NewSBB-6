@@ -1529,10 +1529,21 @@
 
 ### 056-1 관리자 회원 단건조회 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/e96bb208569f605726403a48cc894ef1a709841b)**
 - **원인** : 관리자가 회원 한 명의 정보를 볼 API(`GET /api/v1/adm/members/{id}`)가 없다. 먼저 테스트로 적는다(92강).
 - **작업**
   - 추가 : `ApiV1AdmMemberControllerTest.t2`("단건조회") — 1번 회원을 조회하면 id·날짜·username·이름이 그 회원과 같은지 검사
 - **설명**
   - 실패 이유 : 처리할 메서드가 없어 `Handler type expected:<...ApiV1AdmMemberController> but was:<...ResourceHttpRequestHandler>` 로 실패한다.
   - 강사 저장소 092 커밋(92강)의 테스트와 같다.
+
+### 056-2 관리자 회원 단건조회
+
+- **링크**
+- **원인** : 056-1 테스트가 관리자용 회원 단건조회 API 를 요구한다.
+- **작업**
+  - 추가 : `ApiV1AdmMemberController.getItem(id)` — `GET /api/v1/adm/members/{id}`, `MemberWithUsernameDto` 로 응답
+- **설명**
+  - 강사 저장소 092-2 커밋(92강)과 같다. 056-1 테스트가 통과한다.
+  - 없는 회원이면 `findById(id).get()` 의 `NoSuchElementException` 을 002 의 처리기가 `404-1` 로 바꾼다.
+  - 실행 확인 : `/api/v1/adm/members/1` → `200` / `"username":"system","name":"시스템"`, `/99` → `404-1`. 아직 아무나 볼 수 있다(057 에서 막는다).
