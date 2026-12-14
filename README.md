@@ -1450,7 +1450,7 @@
 
 ### 053-2 유효하지 않은 액세스 토큰 재발급
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/359120788f33870cba1fac758e012e0c2aeb3d1a)**
 - **원인** : 053-1 테스트가 유효하지 않은 액세스 토큰이 오면 apiKey 로 인증한 뒤 새 토큰을 발급해 응답에 실으라고 요구한다.
 - **작업**
   - 수정 : `Rq.getActor()` — 액세스 토큰이 있는데(`isAccessTokenExists`) 유효하지 않으면(`!isAccessTokenValid`) apiKey 로 찾은 회원으로 새 토큰을 만들어 `accessToken` 쿠키와 응답 헤더 `Authorization` 에 싣는다
@@ -1463,3 +1463,14 @@
     - user2 로그인 직후 쿠키로 내 정보 → `200`, 재발급 없음
     - 12초 뒤 같은 쿠키로 내 정보 → `200` 이면서 `Set-Cookie: accessToken=<JWT>; Path=/; HttpOnly` 와 `Authorization: <JWT>` 로 새 토큰 발급
     - 새 쿠키로 다시 요청 → `200`, 재발급 없음
+
+### 054-1 관리자 회원 다건조회 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 4부(스프링 시큐리티)를 시작하기 전에, 관리자만 써야 하는 API 를 하나 만든다. 먼저 관리자용 회원 다건조회(`GET /api/v1/adm/members`)를 테스트로 적는다(90강).
+- **작업**
+  - 추가 : `ApiV1AdmMemberControllerTest.t1`("다건조회") — 응답 배열의 길이가 전체 회원 수와 같고, 각 항목의 id·날짜·이름·username 이 회원과 같은지 검사
+- **설명**
+  - 실패 이유 : `ApiV1AdmMemberController` 와 `MemberService.findAll` 이 없어 테스트 컴파일이 실패한다. (`cannot find symbol`)
+  - 강사 저장소 090-3 커밋(90강)의 테스트와 같다. 참조는 구현(090, 090-2)을 먼저 하고 테스트를 뒤에 넣는데, 강의도 "구현을 먼저 했다면 뒤늦게라도 테스트를 추가해야 한다"고 말한다. 이 저장소는 테스트를 먼저 커밋한다.
+  - 관리자 API 는 응답을 `RsData` 로 감싸지 않고 목록을 바로 돌려준다(참조와 같음).
