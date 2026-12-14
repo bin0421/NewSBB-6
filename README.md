@@ -1618,7 +1618,7 @@
 
 ### 059 스프링 시큐리티 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/d10af8e6e4c41f8d0a9c6dde2d538af296b6dc43)**
 - **원인** : 관리자 API 마다 반복되는 인증·인가 코드를 컨트롤러 앞에서 한 번에 처리하려고 스프링 시큐리티를 도입한다(96강). 먼저 의존성만 넣고 시큐리티가 기본으로 어떻게 동작하는지 본다.
 - **작업**
   - 추가 : `build.gradle.kts` 에 `spring-boot-starter-security`, `spring-boot-starter-security-test`
@@ -1627,3 +1627,20 @@
   - 실패 이유 : 설정 없이 넣으면 시큐리티가 기본 설정으로 동작해 "로그인한 사용자"만 모든 요청을 쓸 수 있다. 컨트롤러 테스트 43개가 요청이 컨트롤러에 닿지 못해 모두 `No handler` 로 실패한다(서비스 테스트 7개는 통과). 강의가 일부러 보여 주는 실패라 (실패) 로 커밋한다. (결정 사항 16)
   - 시큐리티는 우리의 apiKey·JWT·쿠키 인증을 모르고 자기 방식대로 동작한다(96, 99강). 자체 사용자(`user`)와 실행할 때마다 바뀌는 비밀번호를 만들고, 그것으로 로그인해야만 통과시킨다.
   - 실행 확인 : `/api/v1/posts`, `/`, `/h2-console`, 로그인 API 모두 `401` + `WWW-Authenticate: Basic realm="Realm"`. 시작 로그에 `Using generated security password: <생성된 비밀번호>`
+
+### 060 시큐리티 설정으로 모든 요청 허용
+
+- **링크**
+- **원인** : 059 의 시큐리티 기본 설정은 모든 요청을 막는다. 우리 방식의 인증을 시큐리티에 연결하기 전까지는, 일단 모든 요청을 허용하고 REST API 에 맞지 않는 기본 기능을 끈다(97강).
+- **작업**
+  - 추가 : `SecurityConfig`(`com.back.global.security`)의 `SecurityFilterChain` 빈
+    - `authorizeHttpRequests` : `/favicon.ico`, `/h2-console/**`, `/**` 모두 `permitAll()`
+    - `headers.frameOptions(sameOrigin)` : H2 콘솔처럼 같은 사이트의 화면을 iframe 으로 띄울 수 있게
+    - `csrf` 끔
+- **설명**
+  - 강사 저장소 097 커밋(97강)과 같다. 059 에서 실패하던 테스트가 모두(50개) 통과한다.
+  - 설정을 빈으로 등록하면 시큐리티의 기본 설정(모두 로그인 필요, Basic 인증)이 이것으로 바뀐다.
+  - CSRF 는 브라우저가 쿠키를 자동으로 보내는 점을 노려 다른 사이트에서 요청을 보내는 공격이다. 쿠키를 `SameSite=Lax`(최근 브라우저의 기본값)로 두고, 상태를 바꾸는 요청을 GET 이 아닌 POST·PUT·DELETE 로만 받고, CORS 로 허용할 출처를 엄격히 관리하면 REST API 에서는 따로 CSRF 토큰을 쓰지 않아도 된다(98강). CSRF 를 켜 두면 토큰 없는 POST 요청이 모두 거절된다.
+  - 실행 확인 : `GET /api/v1/posts/1` → `200`(응답 헤더 `X-Frame-Options: SAMEORIGIN`), `Bearer user1` 로 글 작성(POST) → `201`. `/h2-console` 은 `404` 인데, 이 프로젝트 설정에서 H2 콘솔을 켜지 않았기 때문이다(시큐리티와는 무관).
+  - 시작 로그에는 여전히 시큐리티가 만든 임시 비밀번호가 찍힌다. 시큐리티 자체 사용자를 쓰지 않도록 하는 일은 뒤 강의에서 한다.
+  - 98~103강(CSRF·SameSite, 필터와 인터셉터, 시큐리티는 컨트롤러 실행 전에 필터로 동작, `UsernamePasswordAuthenticationFilter` 앞에 우리 필터를 둬야 함, REST API + JWT 는 시큐리티에 맞춘 추가 작업이 필요함)은 코드 변경이 없어 단계로 만들지 않았다.
