@@ -353,4 +353,29 @@ public class ApiV1MemberControllerTest {
                 .andExpect(jsonPath("$.data.id").value(actor.getId()))
                 .andExpect(jsonPath("$.data.name").value(actor.getName()));
     }
+
+    @Test
+    @DisplayName("내 정보, 액세스 토큰 발급 뒤 바뀐 정보도 최신으로")
+    void t13() throws Exception {
+        Member actor = memberService.findByUsername("user1").get();
+        String actorApiKey = actor.getApiKey();
+        String actorAccessToken = memberService.genAccessToken(actor);
+
+        actor.setName("새이름");
+
+        ResultActions resultActions = mvc
+                .perform(
+                        get("/api/v1/members/me")
+                                .header("Authorization", "Bearer " + actorApiKey + " " + actorAccessToken)
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(handler().handlerType(ApiV1MemberController.class))
+                .andExpect(handler().methodName("me"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(actor.getId()))
+                .andExpect(jsonPath("$.data.createDate").value(Matchers.startsWith(actor.getCreateDate().toString().substring(0, 20))))
+                .andExpect(jsonPath("$.data.name").value("새이름"));
+    }
 }
