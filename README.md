@@ -1689,7 +1689,7 @@
 
 ### 062-2 커스텀 인증 필터를 시큐리티 필터 체인에 등록
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/a45b59858766278f05975041ded6efadda5dbfdf)**
 - **원인** : 062-1 의 필터는 서블릿 필터로만 돌 뿐, 시큐리티 필터 체인 안에서 언제 실행되는지 정해져 있지 않다. 시큐리티가 인증 여부를 판단하기 전에(`UsernamePasswordAuthenticationFilter` 자리보다 앞) 실행돼야 한다(102, 105강).
 - **작업**
   - 수정 : `SecurityConfig` — `CustomAuthenticationFilter` 를 주입받아 `addFilterBefore(customAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)`
@@ -1698,3 +1698,17 @@
   - 실행 확인 : `--logging.level.org.springframework.security.web=DEBUG` 로 띄우면 시큐리티 필터 체인이 이 순서로 찍힌다.
     `DisableEncodeUrlFilter` → `WebAsyncManagerIntegrationFilter` → `SecurityContextHolderFilter` → `HeaderWriterFilter` → `LogoutFilter` → **`CustomAuthenticationFilter`** → `RequestCacheAwareFilter` → `SecurityContextHolderAwareRequestFilter` → `AnonymousAuthenticationFilter` → `ExceptionTranslationFilter` → `AuthorizationFilter`
   - 폼 로그인을 켜지 않아 `UsernamePasswordAuthenticationFilter` 자체는 체인에 없지만, `addFilterBefore` 는 그 필터의 순서 값을 기준으로 자리를 잡는다. 인가를 맡는 `AuthorizationFilter` 보다 앞이라, 우리 필터가 인증 정보를 먼저 채울 수 있다.
+
+### 062-3 com.back 로그 레벨을 DEBUG 로
+
+- **링크**
+- **원인** : 필터의 `logger.debug` 로그가 보이지 않는다. 스프링 부트의 기본 로그 레벨은 INFO 라 DEBUG 로그는 버려진다. 개발·테스트 중에는 우리 코드(`com.back`)의 로그를 DEBUG 까지 보는 편이 좋다(106강).
+- **작업**
+  - 추가 : `application.yaml` 의 `logging.level` 에 `com.back: DEBUG`
+- **설명**
+  - 강사 저장소 105-4 커밋(105강)과 같다. 테스트를 바꾸지 않았고 모두 통과한다.
+  - 로그 레벨은 TRACE < DEBUG < INFO < WARN < ERROR 순이고, 정한 레벨 이상만 찍힌다. 운영 환경에서는 보통 INFO 이상만 남긴다.
+  - 실행 확인 : 요청마다 `DEBUG c.b.g.s.CustomAuthenticationFilter : Processing request for /api/v1/posts/1` 같은 줄이 찍힌다.
+  - 107강 필터 실험 (커밋하지 않음, 결정 사항 16) : 참조는 실험 두 개를 커밋했다가 원상복구한다(107, 107-2, 107-3). 이 저장소는 참조의 필터 코드로 잠깐 바꿔 실행해 보고 되돌렸다.
+    - 실험 1 : `/api/` 로 시작하면 필터가 직접 404 응답을 쓰고 끝낸다 → `GET /api/v1/posts/1` 은 컨트롤러에 가지 않고 `404` / `{"resultCode": "404-1", "msg": "메롱"}`, `GET /` 은 그대로 `200`. 필터가 컨트롤러 앞에서 요청을 막을 수 있다.
+    - 실험 2 : `filterChain.doFilter(...)` 를 지운다 → 모든 요청이 `200` 이지만 본문이 0바이트. 다음 필터·컨트롤러로 넘기지 않으면 아무 일도 일어나지 않는다.
