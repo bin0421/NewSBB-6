@@ -1701,7 +1701,7 @@
 
 ### 062-3 com.back 로그 레벨을 DEBUG 로
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/401c8de634d9116e38ca8248f93c3c5da49ef194)**
 - **원인** : 필터의 `logger.debug` 로그가 보이지 않는다. 스프링 부트의 기본 로그 레벨은 INFO 라 DEBUG 로그는 버려진다. 개발·테스트 중에는 우리 코드(`com.back`)의 로그를 DEBUG 까지 보는 편이 좋다(106강).
 - **작업**
   - 추가 : `application.yaml` 의 `logging.level` 에 `com.back: DEBUG`
@@ -1712,3 +1712,20 @@
   - 107강 필터 실험 (커밋하지 않음, 결정 사항 16) : 참조는 실험 두 개를 커밋했다가 원상복구한다(107, 107-2, 107-3). 이 저장소는 참조의 필터 코드로 잠깐 바꿔 실행해 보고 되돌렸다.
     - 실험 1 : `/api/` 로 시작하면 필터가 직접 404 응답을 쓰고 끝낸다 → `GET /api/v1/posts/1` 은 컨트롤러에 가지 않고 `404` / `{"resultCode": "404-1", "msg": "메롱"}`, `GET /` 은 그대로 `200`. 필터가 컨트롤러 앞에서 요청을 막을 수 있다.
     - 실험 2 : `filterChain.doFilter(...)` 를 지운다 → 모든 요청이 `200` 이지만 본문이 0바이트. 다음 필터·컨트롤러로 넘기지 않으면 아무 일도 일어나지 않는다.
+
+### 063-1 필터에서 인증 정보 읽기 (실패)
+
+- **링크**
+- **원인** : 필터가 인증하려면 먼저 요청에서 apiKey 와 액세스 토큰을 읽어야 한다. 인증이 필요 없는 요청(API 가 아닌 주소, 로그인·로그아웃·가입)은 그대로 통과시킨다(108강).
+- **작업**
+  - 수정 : `CustomAuthenticationFilter` — `Rq` 를 주입받아
+    - `/api/` 로 시작하지 않으면 통과
+    - `/api/v1/members/login`, `/api/v1/members/logout`, `/api/v1/members/join` 이면 통과
+    - 그 밖에는 `Rq.getActor()` 와 같은 방식으로 `Authorization` 헤더(`Bearer apiKey accessToken`) 또는 쿠키에서 apiKey·accessToken 을 읽어 DEBUG 로그로 남기고 통과(Bearer 형식이 아니면 `ServiceException("401-2", ...)`)
+  - 수정 : `Rq.getHeader`, `Rq.getCookieValue` 를 `private` → `public`
+- **설명**
+  - 강사 저장소 108 커밋(108강)과 같다.
+  - 실패 이유 : 애플리케이션이 시작되지 않는다. 테스트 51개가 모두 `Failed to load ApplicationContext` 로 실패하고, 실행하면 `APPLICATION FAILED TO START` 와 함께 빈 순환 참조가 찍힌다. 강의(109강)가 해설하는 실패라 (실패) 로 커밋한다. (결정 사항 16)
+    - `customAuthenticationFilter` → `rq` → `memberService` → `securityConfig` → `customAuthenticationFilter` …
+    - 필터는 `Rq` 가, `Rq` 는 `MemberService` 가, `MemberService` 는 `PasswordEncoder` 가 필요한데, `PasswordEncoder` 빈은 `SecurityConfig` 에 있고 `SecurityConfig` 는 다시 필터가 필요하다. 스프링은 기본으로 순환 참조를 허용하지 않는다.
+  - 참조의 가입 주소 `/api/v1/members/join` 은 이 프로젝트의 실제 가입 주소(`POST /api/v1/members`)와 다르다(참조와 같음). 가입 요청에는 보통 인증 정보가 없어 064 이후 필터가 그대로 통과시키므로 지금은 문제가 되지 않는다.
