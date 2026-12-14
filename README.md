@@ -1384,7 +1384,7 @@
 
 ### 051-2 액세스 토큰에 이름 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/324be95e526c0dafe832b1d3bf6676d1e48ebe5e)**
 - **원인** : 051-1 테스트가 액세스 토큰에 이름을 요구한다.
 - **작업**
   - 수정 : `AuthTokenService.genAccessToken` — 내용에 `name` 추가
@@ -1393,3 +1393,22 @@
   - 강사 저장소 086-2 커밋(86강)과 같다. 051-1 테스트가 통과한다.
   - 실패 이유 : `Rq` 는 아직 토큰의 이름을 쓰지 않고 `new Member(id, username)` 로 만들어 `t10`, `t11` 이 이름 `null` 로 실패한다(051-3 에서 통과).
   - 실행 확인 : 테스트가 출력한 user1 의 액세스 토큰 내용 → `{"username":"user1","id":3,"name":"유저1","iat":...,"exp":...}`
+
+### 051-3 토큰의 이름으로 회원 객체 생성
+
+- **링크**
+- **원인** : 이제 액세스 토큰에 이름이 있으니, 토큰으로 회원 객체를 만들 때 이름도 넣으면 글 작성에서 회원을 다시 조회할 필요가 없다.
+- **작업**
+  - 수정 : `Member(int id, String username)` → `Member(int id, String username, String name)`
+  - 추가 : `Member.setName(name)` — `nickname` 에 넣는다
+  - 수정 : `Rq.getActor()` — 토큰의 `name` 으로 `new Member(id, username, name)`
+  - 수정 : `ApiV1PostController.write` 의 작성자
+    - 이전 : `memberService.findById(rq.getActor().getId()).get()`
+    - 이후 : `rq.getActor()` (글 컨트롤러의 `MemberService` 주입도 다시 뺌)
+- **설명**
+  - 강사 저장소 086-3 커밋(86강)과 같다.
+  - 049-1 부터 실패하던 `t10`, `t11`(액세스 토큰으로 내 정보)이 이름을 받게 되어 다시 통과한다. 이제 모든 테스트(42개)가 통과한다.
+  - 실행 확인 (user2 의 액세스 토큰, `Bearer wrong-api-key <토큰>`)
+    - 글 작성 → `"authorName":"유저2"` / member 조회 0번 (050-2 에서는 1번)
+    - 내 정보 → `"name":"유저2"` 이지만 날짜는 아직 `null` / 조회 0번
+  - 86강 주의 : 쿼리를 줄이려고 클레임을 늘렸지만, 정보 표현(클라이언트와의 약속)과 쿼리 수 줄이기가 부딪히면 정보 표현을 따른다. 쿼리가 늘어도 각 쿼리를 최적화하면 부담이 크지 않다.
