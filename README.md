@@ -1938,7 +1938,7 @@
 
 ### 073 Rq 의 자체 인증 제거
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/e119b15f33c52fde04fa16ae345f20990fb21fb6)**
 - **원인** : 065 부터 필터가 요청마다 인증을 하는데, 컨트롤러가 부르는 `Rq.getActor()` 도 같은 인증을 한 번 더 한다. 인증은 요청마다 필터에서 한 번만 하면 된다(111, 122강).
 - **작업**
   - 수정 : `Rq`
@@ -1951,4 +1951,4 @@
   - 로그인이 필요한 API 는 071 부터 시큐리티가 미리 막으므로, 컨트롤러에서 `rq.getActor()` 가 `null` 일 일은 없다.
   - 실행 확인
     - `Bearer user1` 로 내 정보 → `200`, `Bearer user2` 로 글 작성 → `201`, user1 의 글 삭제 → `403-2`, 인증 정보 없이 글 작성 → 시큐리티가 `401-1`
-    - `Bearer user2 wrong-access-token` → `200` 과 함께 `Set-Cookie: accessToken=<JWT>`, `Authorization: <JWT>` 가 한 번만 온다. (이전에는 필터와 `Rq` 가 각각 재발급해 같은 쿠키가 두 번 왔다)
+    - `Bearer user2 wrong-access-token` → `200` 과 함께 `Set-Cookie: accessToken=<JWT>`, `Authorization: <JWT>` 가 한 번씩 온다. 재발급 코드는 이제 필터에만 있다. (072-2 까지는 필터와 `Rq.getActor()` 둘 다 재발급 코드를 갖고 있었다)
