@@ -1866,7 +1866,7 @@
 
 ### 070-4 관리자 API 의 수동 권한 체크 제거
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/bf4193c1cc628012109ec23328fde3d1ce4a6fc9)**
 - **원인** : 이제 시큐리티가 관리자 API 의 인가를 맡으므로, 컨트롤러 메서드마다 넣었던 "인증 → 관리자 확인" 코드는 필요 없다(119강).
 - **작업**
   - 삭제 : `ApiV1AdmMemberController.getItems`, `getItem`, `ApiV1AdmPostController.count` 의 `rq.getActor()` + `isAdmin()` 확인 코드, 두 컨트롤러의 `Rq` 주입
@@ -1874,3 +1874,20 @@
   - 강사 저장소 119-4 커밋(119강)과 같다. 테스트를 바꾸지 않았고 모두 통과한다.
   - 99강에서 본 "미래의 모습"이 됐다. 관리자 컨트롤러에는 업무 코드만 남고, 접근 권한은 `SecurityConfig` 의 `/api/*/adm/**` 규칙 한 줄이 맡는다. 관리자 API 를 새로 만들어도 이 주소 아래에 두기만 하면 된다.
   - 실행 확인 : 관리자 글 개수에 `Bearer admin` → `200` / `{"all":3}`, `Bearer user1` → `403-1`, 관리자 회원 목록에 인증 정보 없음 → `401-1`
+
+### 071-1 로그인 필요한 API 를 시큐리티 설정으로 (실패)
+
+- **링크**
+- **원인** : 로그인이 필요한 API 도 지금은 일단 컨트롤러에 들어간 뒤 `rq.getActor()` 가 `401-1` 로 막는다. 로그인 여부도 시큐리티 설정에서 선언적으로 처리해, 로그인하지 않은 요청은 입구에서 막는다(120강).
+- **작업**
+  - 수정 : `SecurityConfig` 의 `authorizeHttpRequests`
+    - 누구나 : GET `/api/*/posts`, `/api/*/posts/{id:\d+}`, `/api/*/posts/{postId:\d+}/comments`, `/api/*/posts/{postId:\d+}/comments/{id:\d+}` / `/api/*/members/login`, `/api/*/members/logout` / POST `/api/*/members`(가입)
+    - 관리자만 : `/api/*/adm/**`
+    - 로그인한 사용자만 : 그 밖의 `/api/*/**`
+    - API 가 아닌 주소 : 누구나(`anyRequest().permitAll()`)
+    - 삭제 : `/favicon.ico`, `/h2-console/**`, `/**` 의 개별 `permitAll()` (마지막 `anyRequest().permitAll()` 에 포함)
+- **설명**
+  - 강사 저장소 120 커밋(120강)과 같다.
+  - `{id:\d+}` 는 숫자일 때만 맞는 경로 변수다. 예를 들어 `/api/v1/posts/write` 같은 숫자가 아닌 주소는 이 규칙에 걸리지 않는다.
+  - 실패 이유 : 로그인 없이 보내는 요청이 컨트롤러에 들어가지 못해, 컨트롤러가 처리했는지 검사하는 테스트 2개(글 작성 `t10` "without Authorization header", 내 정보 `t7` "로그인하지 않음")가 `No handler` 로 실패한다. 강의가 보여 주는 중간 단계라 (실패) 로 커밋한다. (결정 사항 18)
+  - 실행 확인 (인증 정보 없음) : 글 작성·내 정보 → 시큐리티가 `401` / `"resultCode": "401-1"`. 댓글 단건조회 `200`, 가입 `201`, 로그아웃 `200`, 홈(`/`) `200` 은 그대로 된다.
