@@ -1894,7 +1894,7 @@
 
 ### 071-2 로그인 없는 요청 테스트의 컨트롤러 검사 삭제
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/6786086008570e79cbe57b3bf15c2b81d794cf03)**
 - **원인** : 로그인하지 않은 요청은 이제 컨트롤러에 들어가지 못하고 시큐리티가 막는다. 컨트롤러가 처리했는지 검사하는 줄은 더 이상 맞지 않는다(120강).
 - **작업**
   - 수정 : 글 작성 `t10`("without Authorization header"), 내 정보 `t7`("로그인하지 않음") — `handlerType`, `methodName` 검사 삭제
@@ -1905,3 +1905,15 @@
     - 인증 정보 없이 `GET /api/v1/posts/1` → `401` / `401-1` "로그인 후 이용해주세요."
     - `Bearer user1` → `200`, 글 목록 `GET /api/v1/posts` 는 그대로 `200`
     - 설정 한 줄로 컨트롤러 코드를 건드리지 않고 어떤 API 를 로그인 필요로 할지 바꿀 수 있다.
+
+### 072-1 갱신된 참조 반영 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 이 저장소가 063\~066 을 만든 뒤 강사 저장소의 108\~112 커밋이 다시 쓰였다. 갱신된 참조의 필터는 (1) 값 없이 `Authorization: Bearer` 만 오면 "Bearer 형식이 아님"이 아니라 "인증 정보 없음"으로 보고, (2) 필터가 직접 쓰는 실패 응답의 Content-Type 에 `charset=UTF-8` 을 붙여 한글이 깨지지 않게 한다. 이 두 동작을 먼저 테스트로 적는다. (결정 사항 18)
+- **작업**
+  - 추가 : 글 작성 테스트 `t17`("with empty Bearer authorization header") — `Authorization: Bearer` 로 글을 쓰면 401, `401-1`, "로그인 후 이용해주세요."
+  - 수정 : 없는 apiKey 테스트(`t11`), Bearer 형식 아님 테스트(`t14`) — 응답 Content-Type 이 `application/json;charset=UTF-8` 인지 검사
+- **설명**
+  - 실패 이유 : `t17` 은 필터가 `"Bearer"` 를 Bearer 형식이 아니라고 보고 `JSON path "$.resultCode" expected:<401-1> but was:<401-2>` 로, `t11`·`t14` 는 `Content type expected:<application/json;charset=UTF-8> but was:<application/json>` 로 실패한다.
+  - 값 없는 `Bearer` 헤더는 Swagger 의 Authorize 칸이나 Postman 의 토큰 변수가 비어 있을 때 흔히 온다. 이것은 형식이 틀린 것이 아니라 아직 로그인하지 않은 것이다.
+  - MockMvc 는 JSON 본문을 UTF-8 로 읽어서, charset 이 없어도 한글 메시지 검사는 통과한다. 그래서 Content-Type 자체를 검사한다.
