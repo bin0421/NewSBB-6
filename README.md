@@ -1920,7 +1920,7 @@
 
 ### 072-2 갱신된 참조의 필터 변경 반영
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/2eedbc54ed2a18fd37eec5296c33d6f41f614744)**
 - **원인** : 072-1 테스트가 갱신된 참조의 필터 동작(값 없는 `Bearer` 헤더 = 인증 정보 없음, 실패 응답 UTF-8)을 요구한다.
 - **작업**
   - 수정 : `CustomAuthenticationFilter`
@@ -1935,3 +1935,20 @@
   - 실행 확인 (글 작성)
     - `Bearer wrong-api-key` → `401` / `"resultCode": "401-3"`, `"msg": "API 키가 유효하지 않습니다."` (실제 서버에서도 한글 정상)
     - `Authorization: Bearer` → `401` / `"resultCode": "401-1"`, `"msg": "로그인 후 이용해주세요."`
+
+### 073 Rq 의 자체 인증 제거
+
+- **링크**
+- **원인** : 065 부터 필터가 요청마다 인증을 하는데, 컨트롤러가 부르는 `Rq.getActor()` 도 같은 인증을 한 번 더 한다. 인증은 요청마다 필터에서 한 번만 하면 된다(111, 122강).
+- **작업**
+  - 수정 : `Rq`
+    - 이전 : `getActor()` 가 헤더·쿠키에서 apiKey·토큰을 읽어 직접 인증(약 50줄), `MemberService` 주입
+    - 이후 : 필드 `actor` 와 `@Getter`·`@Setter` 만 둔다. `@RequestScope` 를 다시 붙인다
+  - 수정 : `CustomAuthenticationFilter` — 인증한 회원을 `rq.setActor(member)` 로 넣는다
+- **설명**
+  - 강사 저장소 122 커밋(122강)과 같다. 이 단계 뒤 `Rq`·필터·`SecurityConfig` 는 참조 122 시점과 같다. 테스트를 바꾸지 않았고 모두(52개) 통과한다.
+  - `Rq` 가 요청마다 다른 값(`actor`)을 필드에 들고 있게 됐으므로, 022 에서 뺐던 `@RequestScope` 가 다시 꼭 필요하다(35강 : 요청별 값을 필드에 저장하면 요청 스코프가 필요하다). 싱글톤인 필터와 컨트롤러에는 `Rq` 프록시가 주입되고, 프록시는 지금 요청의 `Rq` 로 연결된다.
+  - 로그인이 필요한 API 는 071 부터 시큐리티가 미리 막으므로, 컨트롤러에서 `rq.getActor()` 가 `null` 일 일은 없다.
+  - 실행 확인
+    - `Bearer user1` 로 내 정보 → `200`, `Bearer user2` 로 글 작성 → `201`, user1 의 글 삭제 → `403-2`, 인증 정보 없이 글 작성 → 시큐리티가 `401-1`
+    - `Bearer user2 wrong-access-token` → `200` 과 함께 `Set-Cookie: accessToken=<JWT>`, `Authorization: <JWT>` 가 한 번만 온다. (이전에는 필터와 `Rq` 가 각각 재발급해 같은 쿠키가 두 번 왔다)
