@@ -1908,7 +1908,7 @@
 
 ### 072-1 갱신된 참조 반영 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/e2d680cd59e521d5dfb95e25a2082c60f573ed10)**
 - **원인** : 이 저장소가 063\~066 을 만든 뒤 강사 저장소의 108\~112 커밋이 다시 쓰였다. 갱신된 참조의 필터는 (1) 값 없이 `Authorization: Bearer` 만 오면 "Bearer 형식이 아님"이 아니라 "인증 정보 없음"으로 보고, (2) 필터가 직접 쓰는 실패 응답의 Content-Type 에 `charset=UTF-8` 을 붙여 한글이 깨지지 않게 한다. 이 두 동작을 먼저 테스트로 적는다. (결정 사항 18)
 - **작업**
   - 추가 : 글 작성 테스트 `t17`("with empty Bearer authorization header") — `Authorization: Bearer` 로 글을 쓰면 401, `401-1`, "로그인 후 이용해주세요."
@@ -1917,3 +1917,21 @@
   - 실패 이유 : `t17` 은 필터가 `"Bearer"` 를 Bearer 형식이 아니라고 보고 `JSON path "$.resultCode" expected:<401-1> but was:<401-2>` 로, `t11`·`t14` 는 `Content type expected:<application/json;charset=UTF-8> but was:<application/json>` 로 실패한다.
   - 값 없는 `Bearer` 헤더는 Swagger 의 Authorize 칸이나 Postman 의 토큰 변수가 비어 있을 때 흔히 온다. 이것은 형식이 틀린 것이 아니라 아직 로그인하지 않은 것이다.
   - MockMvc 는 JSON 본문을 UTF-8 로 읽어서, charset 이 없어도 한글 메시지 검사는 통과한다. 그래서 Content-Type 자체를 검사한다.
+
+### 072-2 갱신된 참조의 필터 변경 반영
+
+- **링크**
+- **원인** : 072-1 테스트가 갱신된 참조의 필터 동작(값 없는 `Bearer` 헤더 = 인증 정보 없음, 실패 응답 UTF-8)을 요구한다.
+- **작업**
+  - 수정 : `CustomAuthenticationFilter`
+    - 헤더가 정확히 `"Bearer"` 이면 뒤에 공백을 붙여 `"Bearer "` 로 본다. 그러면 apiKey·accessToken 이 모두 비어 인증 정보 없는 요청으로 처리된다
+    - 실패 응답의 Content-Type
+      - 이전 : `application/json`
+      - 이후 : `application/json;charset=UTF-8`
+- **설명**
+  - 갱신된 강사 저장소의 108 커밋(`362dc9b`)과 112 커밋(`966113f`)이 예전 커밋(`d7c8b83`, `227690f`)과 다른 부분만 반영했다. 이 단계 뒤 필터는 갱신된 참조의 112 커밋 시점과 같다. 072-1 테스트가 통과하고, 모든 테스트(52개)가 통과한다.
+  - 값 없는 `Bearer` 로 보호된 API 를 부르면 필터는 그냥 통과시키고, 시큐리티의 entry point(070-3)가 `401-1` 로 응답한다.
+  - 066 에 적은 "필터 실패 응답의 한글이 실제 서버에서 깨지는 문제"가 이 단계에서 해결된다.
+  - 실행 확인 (글 작성)
+    - `Bearer wrong-api-key` → `401` / `"resultCode": "401-3"`, `"msg": "API 키가 유효하지 않습니다."` (실제 서버에서도 한글 정상)
+    - `Authorization: Bearer` → `401` / `"resultCode": "401-1"`, `"msg": "로그인 후 이용해주세요."`
