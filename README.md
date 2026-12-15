@@ -1789,7 +1789,7 @@
 
 ### 067 인증 결과를 시큐리티 컨텍스트에 등록
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/ac3193631b0ad5d56b0671300ff5107c4e1ba340)**
 - **원인** : 필터가 우리 방식(apiKey·액세스 토큰)으로 인증에 성공해도 시큐리티는 그 사실을 모른다. 시큐리티는 `Member` 를 모르기 때문이다. 인증에 성공했으면 시큐리티가 이해하는 형태로 바꿔 직접 알려 줘야 한다(113, 114강).
 - **작업**
   - 수정 : `CustomAuthenticationFilter` — 인증한 회원으로 시큐리티의 `User`(username, 빈 비밀번호, 권한 없음)를 만들고, 그것으로 `UsernamePasswordAuthenticationToken` 을 만들어 `SecurityContextHolder.getContext().setAuthentication(...)` 에 넣는다
@@ -1801,3 +1801,17 @@
     - 인증 정보가 없는 요청 : `Set SecurityContextHolder to anonymous SecurityContext` (익명 사용자로 처리)
     - `Bearer user1`, `Bearer admin` 으로 보낸 요청 : 이 줄이 찍히지 않는다. 이미 우리 필터가 인증된 사용자로 등록했기 때문이다.
     - 응답은 이전과 같다 (내 정보 `200`, 관리자 API 에 `Bearer user1` → 컨트롤러가 `403-1`, 인증 정보 없음 → `401-1`)
+
+### 068 시큐리티 사용자에 id·이름 추가
+
+- **링크**
+- **원인** : 시큐리티가 기본으로 쓰는 `User` 클래스에는 username·비밀번호·권한만 있고 회원 id·이름을 담을 곳이 없다(115강).
+- **작업**
+  - 추가 : `SecurityUser`(`com.back.global.security`) — 시큐리티의 `User` 를 상속하고 `id`, `name` 필드를 더한 클래스
+  - 수정 : `CustomAuthenticationFilter` 가 시큐리티에 넘기는 사용자
+    - 이전 : `new User(username, "", List.of())`
+    - 이후 : `new SecurityUser(id, username, name, List.of())`
+- **설명**
+  - 강사 저장소 115 커밋(115강)과 같다. 응답은 바뀌지 않고 테스트도 모두 통과한다.
+  - 비밀번호 자리는 빈 문자열이다. 이 객체는 시큐리티가 인증하려고 쓰는 것이 아니라, 우리가 이미 인증한 회원을 시큐리티가 이해하는 형태로 바꾼 것일 뿐이다. JWT 방식에서 시큐리티는 인가만 맡는다(116강).
+  - 실행 확인 : 067 과 같다. `Bearer user1` 요청은 익명으로 처리되지 않고, 응답도 그대로다.
