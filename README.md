@@ -1786,3 +1786,18 @@
     - `Authorization: user2`(Bearer 없음) → `401` / `"resultCode": "401-2"` (메시지 깨짐)
     - 인증 정보 없음 → `401` / `401-1` "로그인 후 이용해주세요." (컨트롤러에서 응답해 정상)
     - `Bearer user2` → `201`
+
+### 067 인증 결과를 시큐리티 컨텍스트에 등록
+
+- **링크**
+- **원인** : 필터가 우리 방식(apiKey·액세스 토큰)으로 인증에 성공해도 시큐리티는 그 사실을 모른다. 시큐리티는 `Member` 를 모르기 때문이다. 인증에 성공했으면 시큐리티가 이해하는 형태로 바꿔 직접 알려 줘야 한다(113, 114강).
+- **작업**
+  - 수정 : `CustomAuthenticationFilter` — 인증한 회원으로 시큐리티의 `User`(username, 빈 비밀번호, 권한 없음)를 만들고, 그것으로 `UsernamePasswordAuthenticationToken` 을 만들어 `SecurityContextHolder.getContext().setAuthentication(...)` 에 넣는다
+- **설명**
+  - 강사 저장소 114 커밋(114강)과 같다. 아직 모든 요청을 허용하는 설정이라 응답은 바뀌지 않고, 테스트도 바꾸지 않았으며 모두 통과한다.
+  - `SecurityContext` 는 "지금 이 요청을 보낸 사람이 누구인지"를 요청이 끝날 때까지 기억하는 임시 메모장이다. 요청마다 따로 만들어지고 끝나면 비워져 다른 요청과 섞이지 않는다(114강). 이후의 시큐리티 필터(인가)는 여기에 기록된 정보를 보고 판단한다.
+  - 시큐리티가 원래 하던 "username·password 로 인증"은 하지 않는다. 인증은 우리 필터가 하고, 시큐리티에는 결과만 넘긴다(116강).
+  - 실행 확인 (`--logging.level.org.springframework.security=DEBUG`)
+    - 인증 정보가 없는 요청 : `Set SecurityContextHolder to anonymous SecurityContext` (익명 사용자로 처리)
+    - `Bearer user1`, `Bearer admin` 으로 보낸 요청 : 이 줄이 찍히지 않는다. 이미 우리 필터가 인증된 사용자로 등록했기 때문이다.
+    - 응답은 이전과 같다 (내 정보 `200`, 관리자 API 에 `Bearer user1` → 컨트롤러가 `403-1`, 인증 정보 없음 → `401-1`)
