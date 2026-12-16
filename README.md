@@ -1998,7 +1998,7 @@
 
 ### 076-2 시큐리티 401·403 응답을 잭슨으로
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/acef288c93082075a5575cc4b1304fb9733bf147)**
 - **원인** : 시큐리티 설정의 401·403 응답(070-3)도 문자열 틀로 JSON 을 만든다. 필터처럼 `RsData` 객체를 잭슨으로 바꾼다(125강).
 - **작업**
   - 수정 : `SecurityConfig`
@@ -2010,3 +2010,17 @@
   - 이제 컨트롤러, 필터, 시큐리티가 만드는 실패 응답이 모두 같은 `RsData` 모양(`resultCode`, `msg`, `data`)이다.
   - 실행 확인 : 인증 정보 없이 내 정보 → `401` / `{"resultCode":"401-1","msg":"로그인 후 이용해주세요.","data":null}`, `Bearer user1` 로 관리자 회원 목록 → `403` / `{"resultCode":"403-1","msg":"권한이 없습니다.","data":null}`. 둘 다 `application/json;charset=UTF-8` 이고 한글이 정상이다.
   - 인증 정보 없이 보호된 API 를 부르면 응답에 `Set-Cookie: JSESSIONID=...` 가 붙는다. 시큐리티가 로그인 뒤 돌아갈 요청을 세션에 저장하기 때문이다. 080(129강)에서 다시 본다.
+
+### 077 Ut.json 도입
+
+- **링크**
+- **원인** : JSON 이 필요한 클래스마다 `ObjectMapper` 를 주입받고 `writeValueAsString` 의 예외를 신경 써야 한다. 어디서든 한 줄로 JSON 을 만들 수 있게 유틸 함수로 모은다(126강).
+- **작업**
+  - 추가 : `Ut.json.toString(object)`, `Ut.json.toString(object, defaultValue)` — 객체를 JSON 문자열로 바꾼다. 실패하면 `defaultValue`(기본 `null`)
+    - 이 단계에서는 `Ut.json` 안에서 `new ObjectMapper()` 로 만든 객체를 쓴다
+  - 수정 : `CustomAuthenticationFilter`, `SecurityConfig` — `ObjectMapper` 주입을 빼고 `Ut.json.toString(...)` 사용
+- **설명**
+  - 강사 저장소 126 커밋(126강)과 같다. 테스트를 바꾸지 않았고 모두(53개) 통과한다.
+  - `Ut.jwt`(049) 처럼 정적 중첩 클래스로 묶어서, 쓰는 쪽에서 `Ut.json.toString(rsData)` 로 읽힌다.
+  - 실행 확인 : 076-2 와 같은 응답이 나온다(`401-2`, `401-3`, `401-1`, `403-1`, 모두 `"data":null` 포함 한 줄 JSON, 한글 정상).
+  - `new ObjectMapper()` 는 스프링부트가 설정 파일(`application.yaml`)의 잭슨 설정을 적용해 만든 객체와 다른 객체다. 다음 단계에서 스프링의 것으로 바꾼다.
