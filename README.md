@@ -2073,7 +2073,7 @@
 
 ### 080 쓰지 않는 시큐리티 기능 끄기
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/6cf0707258d64effc883380d1df1083e8211ea12)**
 - **원인** : 폼 로그인, 로그아웃 페이지, HTTP Basic 인증, 세션 관리는 화면을 그리는 서버(타임리프 등)를 위한 시큐리티 기능이다. 이 REST API 는 쓰지 않는다. 필수는 아니지만 쓰지 않는 기능은 명시적으로 꺼 두면 설정을 읽는 사람이 바로 알 수 있다(129강).
 - **작업**
   - 수정 : `SecurityConfig` — `formLogin`, `logout`, `httpBasic`, `sessionManagement` 를 `AbstractHttpConfigurer::disable` 로 끈다
@@ -2085,3 +2085,13 @@
     - `Authorization: Basic ...` : 전·후 모두 `401-2`(Bearer 형식 아님). 우리 필터가 먼저 거절한다
     - `Bearer user1` 로 내 정보 `200`, 인증 정보 없이 `401-1` 은 그대로다
   - 알려진 점 : 인증 정보 없이 보호된 API 를 부르면 이 단계 뒤에도 `Set-Cookie: JSESSIONID=...` 가 온다. 이 쿠키는 세션 관리가 아니라 시큐리티의 요청 캐시(로그인 뒤 돌아갈 요청을 세션에 저장)가 만든다. 참조도 이 부분은 그대로라 이 저장소도 바꾸지 않았다.
+
+### 081-1 @WithUserDetails 적용 (실패)
+
+- **링크**
+- **원인** : 인증 과정 자체를 시험하지 않는 테스트도 매번 회원을 찾고 apiKey 를 꺼내 `Authorization` 헤더를 붙인다. 스프링 시큐리티 테스트의 `@WithUserDetails("아이디")` 를 쓰면 테스트가 그 회원으로 인증된 상태로 시작한다(130강).
+- **작업**
+  - 수정 : 관리자 회원 다건조회 테스트 `t1` — `@WithUserDetails("admin")` 을 붙이고, 회원 조회·apiKey·`Authorization` 헤더 코드 삭제
+- **설명**
+  - 강사 저장소 130 커밋(130강)과 같다. 먼저 테스트 하나에만 적용해 본다.
+  - 실패 이유 : `@WithUserDetails` 는 `UserDetailsService` 빈으로 회원을 불러와 시큐리티 컨텍스트에 넣는다. 이 앱은 그 구현체를 만들지 않아, 스프링부트가 기본으로 만든 메모리 사용자 저장소에서 `admin` 을 찾다가 `UsernameNotFoundException: user not found` 가 난다. 테스트는 `Unable to create SecurityContext using @WithUserDetails(... value="admin")` 로 실패한다. 강의가 보여 주는 중간 단계라 (실패) 로 커밋한다. (결정 사항 19)
