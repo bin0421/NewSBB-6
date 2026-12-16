@@ -485,4 +485,38 @@ public class ApiV1PostControllerTest {
                 .andExpect(jsonPath("$.resultCode").value("401-1"))
                 .andExpect(jsonPath("$.msg").value("로그인 후 이용해주세요."));
     }
+
+    @Test
+    @DisplayName("글 작성 CORS 사전 요청, 허용된 오리진")
+    void t18() throws Exception {
+        ResultActions resultActions = mvc
+                .perform(
+                        options("/api/v1/posts")
+                                .header("Origin", "http://localhost:3000")
+                                .header("Access-Control-Request-Method", "POST")
+                                .header("Access-Control-Request-Headers", "Content-Type")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:3000"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+    }
+
+    @Test
+    @DisplayName("글 작성 CORS 사전 요청, 허용되지 않은 오리진")
+    void t19() throws Exception {
+        ResultActions resultActions = mvc
+                .perform(
+                        options("/api/v1/posts")
+                                .header("Origin", "https://evil.example.com")
+                                .header("Access-Control-Request-Method", "POST")
+                )
+                .andDo(print());
+
+        resultActions
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
 }

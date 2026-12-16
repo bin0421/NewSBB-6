@@ -2146,7 +2146,7 @@
 
 ### 082-2 쿠키 Secure·SameSite·만료 1년
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/edae3fe23ecf757ddd87a38e138a72563c67334f)**
 - **원인** : 082-1 테스트가 인증 쿠키의 도메인·Secure·SameSite·만료 1년을 요구한다(131강).
 - **작업**
   - 수정 : `Rq.setCookie`
@@ -2161,3 +2161,16 @@
   - 실행 확인
     - 로그인 → `Set-Cookie: apiKey=...; Expires=...(1년 뒤); Max-Age=31536000; Domain=localhost; Path=/; Secure; HttpOnly; SameSite=Strict` (`accessToken` 도 같음)
     - 로그아웃 → `Set-Cookie: apiKey=; Expires=Thu, 01 Jan 1970 ...; Domain=localhost; Path=/; Secure; HttpOnly; SameSite=Strict` (지울 때도 같은 도메인·경로로 보내야 브라우저가 같은 쿠키로 보고 지운다)
+
+### 083-1 CORS 사전 요청 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 브라우저는 다른 오리진(예: `http://localhost:3000` 의 프론트엔드)에서 JSON 을 POST 하기 전에 같은 주소로 `OPTIONS` 사전 요청(preflight)을 보낸다. 이 요청에는 인증 쿠키·헤더가 실리지 않는다. 지금 CORS 설정은 스프링 MVC 의 `WebMvcConfig` 에만 있고, 시큐리티는 그보다 앞에서 `/api/*/**` 의 인증되지 않은 요청을 막는다. 그래서 사전 요청이 401 로 막힌다. 강사 저장소에는 테스트가 없다. 이 저장소는 먼저 테스트로 적는다(132강, 결정 사항 19).
+- **작업**
+  - 추가 : 글 테스트 `t18`("글 작성 CORS 사전 요청, 허용된 오리진") — `Origin: http://localhost:3000`, `Access-Control-Request-Method: POST` 로 `OPTIONS /api/v1/posts` → `200`, `Access-Control-Allow-Origin: http://localhost:3000`, `Access-Control-Allow-Credentials: true`
+  - 추가 : 글 테스트 `t19`("글 작성 CORS 사전 요청, 허용되지 않은 오리진") — `Origin: https://evil.example.com` → `403`, `Access-Control-Allow-Origin` 헤더 없음
+- **설명**
+  - 실패 이유 : 두 테스트 모두 시큐리티의 entry point 가 `401` 을 돌려줘 `Status expected:<200> but was:<401>`, `Status expected:<403> but was:<401>` 로 실패한다.
+  - 실행 확인 (실제 서버)
+    - 허용된 오리진의 `OPTIONS /api/v1/posts`(POST·GET 모두) → `401` / `401-1`. 브라우저는 사전 요청이 실패하면 본 요청을 보내지 않는다
+    - 누구나 볼 수 있는 `GET /api/v1/posts/1` 에 `Origin: http://localhost:3000` 를 붙인 단순 요청 → `200` 과 `Access-Control-Allow-Origin` 헤더. 시큐리티를 통과한 요청에는 `WebMvcConfig` 의 CORS 설정이 적용된다
