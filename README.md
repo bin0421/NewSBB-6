@@ -2054,7 +2054,7 @@
 
 ### 079 액션 메서드 @Operation 점검
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/2ccf7e2be36fa9d6c93cdb64a2f80e1f7631a73e)**
 - **원인** : 액션 메서드를 추가하다 보면 `@Transactional` 이나 `@Operation` 을 빠뜨리기 쉽다. 주기적으로 모든 액션 메서드를 점검한다(128강).
 - **작업**
   - 수정 : `@Operation(summary = ...)` 추가
@@ -2070,3 +2070,18 @@
     - `@Operation` : 모든 액션 메서드에 붙인다
   - 점검해 보니 `@Transactional` 은 모두 기준에 맞았고, 회원·관리자 컨트롤러의 `@Operation` 7개만 빠져 있었다.
   - 실행 확인 : `/v3/api-docs` 의 API 19개가 모두 `summary` 를 갖는다.
+
+### 080 쓰지 않는 시큐리티 기능 끄기
+
+- **링크**
+- **원인** : 폼 로그인, 로그아웃 페이지, HTTP Basic 인증, 세션 관리는 화면을 그리는 서버(타임리프 등)를 위한 시큐리티 기능이다. 이 REST API 는 쓰지 않는다. 필수는 아니지만 쓰지 않는 기능은 명시적으로 꺼 두면 설정을 읽는 사람이 바로 알 수 있다(129강).
+- **작업**
+  - 수정 : `SecurityConfig` — `formLogin`, `logout`, `httpBasic`, `sessionManagement` 를 `AbstractHttpConfigurer::disable` 로 끈다
+- **설명**
+  - 강사 저장소 129 커밋(129강)과 같다. 테스트를 바꾸지 않았고 모두(53개) 통과한다.
+  - 실행 확인 (같은 요청을 바꾸기 전·후로 보냄)
+    - `POST /logout` : 이전 `302`(시큐리티의 기본 로그아웃이 처리하고 리다이렉트) → 이후 `404`. 이 앱의 로그아웃은 `DELETE /api/v1/members/logout` 이다
+    - `GET /login` : 전·후 모두 `404`. 058 에서 직접 `SecurityFilterChain` 을 등록한 뒤로 기본 로그인 페이지는 이미 없었다
+    - `Authorization: Basic ...` : 전·후 모두 `401-2`(Bearer 형식 아님). 우리 필터가 먼저 거절한다
+    - `Bearer user1` 로 내 정보 `200`, 인증 정보 없이 `401-1` 은 그대로다
+  - 알려진 점 : 인증 정보 없이 보호된 API 를 부르면 이 단계 뒤에도 `Set-Cookie: JSESSIONID=...` 가 온다. 이 쿠키는 세션 관리가 아니라 시큐리티의 요청 캐시(로그인 뒤 돌아갈 요청을 세션에 저장)가 만든다. 참조도 이 부분은 그대로라 이 저장소도 바꾸지 않았다.
