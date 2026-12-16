@@ -2041,7 +2041,7 @@
 
 ### 078-2 Ut 가 AppConfig 를 모르게
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/90980198e1e2ea860855e935f1ad6f1f3491e056)**
 - **원인** : 078-1 에서 `standard` 패키지의 `Ut` 가 `global.app.AppConfig` 를 import 한다. `standard` 의 클래스는 스프링도, 이 프로젝트의 다른 패키지도 몰라야 다른 프로젝트에 그대로 가져가 쓸 수 있다. 방향을 뒤집어, 스프링 쪽(`AppConfig`)이 `Ut` 에 `ObjectMapper` 를 넣어 준다(127강).
 - **작업**
   - 수정 : `Ut.json` — `public static ObjectMapper objectMapper` 필드를 두고 그것을 쓴다. `AppConfig` import 삭제
@@ -2051,3 +2051,22 @@
   - 이제 `src/main/java/com/back/standard` 안에는 `com.back` 의 다른 패키지를 import 하는 줄이 없다. 의존 방향은 `global → standard` 하나뿐이다.
   - `@PostConstruct` 는 빈의 의존성 주입(`@Autowired` setter 포함)이 끝난 뒤 한 번 실행된다. 그래서 이때 `objectMapper` 에는 스프링의 객체가 들어 있다.
   - 실행 확인 : `401-2`, `401-3`, `401-1`, `403-1` 응답이 078-1 과 같다.
+
+### 079 액션 메서드 @Operation 점검
+
+- **링크**
+- **원인** : 액션 메서드를 추가하다 보면 `@Transactional` 이나 `@Operation` 을 빠뜨리기 쉽다. 주기적으로 모든 액션 메서드를 점검한다(128강).
+- **작업**
+  - 수정 : `@Operation(summary = ...)` 추가
+    - `ApiV1MemberController` : 가입, 로그인, 로그아웃, 내 정보
+    - `ApiV1AdmMemberController` : 다건 조회, 단건 조회
+    - `ApiV1AdmPostController` : 전체 글 개수
+- **설명**
+  - 강사 저장소 128 커밋(128강)과 같다. 테스트를 바꾸지 않았고 모두(53개) 통과한다.
+  - 점검 기준
+    - `@Transactional` : DB 쓰기(생성·수정·삭제)가 하나라도 있으면 붙인다
+    - `@Transactional(readOnly = true)` : DB 조회만 하면 붙인다
+    - 붙이지 않음 : DB 를 쓰지 않을 때(로그아웃은 쿠키만 지운다)
+    - `@Operation` : 모든 액션 메서드에 붙인다
+  - 점검해 보니 `@Transactional` 은 모두 기준에 맞았고, 회원·관리자 컨트롤러의 `@Operation` 7개만 빠져 있었다.
+  - 실행 확인 : `/v3/api-docs` 의 API 19개가 모두 `summary` 를 갖는다.
