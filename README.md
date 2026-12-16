@@ -2098,7 +2098,7 @@
 
 ### 081-2 UserDetailsService 구현
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/c9cc7f4dc4c5512e791db23d9e6fb4dee2184e5c)**
 - **원인** : `@WithUserDetails` 가 회원을 불러올 `UserDetailsService` 구현체가 없다(130강).
 - **작업**
   - 추가 : `CustomUserDetailsService` — `loadUserByUsername(username)` 이 `MemberService.findByUsername` 으로 회원을 찾아 `SecurityUser`(id, username, 이름, 권한)로 돌려준다. 없으면 `UsernameNotFoundException`
@@ -2111,3 +2111,21 @@
   - 실행 확인
     - 앱 시작 로그의 `Using generated security password: ...` 가 사라졌다. 이 줄은 `UserDetailsService` 빈이 없을 때 스프링부트가 메모리 사용자(`user`)를 만들며 남기던 것이다. (081-1 상태 로그에는 1번, 이 단계 로그에는 0번)
     - `Bearer admin` 으로 관리자 회원 목록 `200`, 글 개수 `{"all":3}`, `Bearer user1` 로 관리자 API `403-1` 은 그대로다
+
+### 081-3 나머지 테스트에 @WithUserDetails 적용
+
+- **링크**
+- **원인** : 081-2 로 `@WithUserDetails` 가 동작한다. 인증 과정 자체를 시험하지 않는 나머지 테스트에도 적용해 반복되는 인증 준비 코드를 없앤다(130강).
+- **작업**
+  - 수정 : 테스트 19개에 `@WithUserDetails("아이디")` 를 붙이고, 회원 조회·apiKey·`Authorization` 헤더 코드 삭제
+    - 관리자 회원 : 다건조회 without permission(`user1`), 단건조회(`admin`), 단건조회 without permission(`user1`)
+    - 회원 : 내 정보(`user1`)
+    - 관리자 글 : count(`admin`), count without permission(`user1`)
+    - 글 : 글 작성(`user2`), without title·without content·with wrong json syntax(`user1`), 글 수정·글 삭제(1번 글 작성자 `user1`), 작성자가 아닌 회원의 수정·삭제(`user2`)
+    - 댓글 : 댓글 수정·삭제(1번 댓글 작성자 `user1`), 작성자가 아닌 회원의 수정·삭제(`user2`), 댓글 작성(`user2`)
+  - 삭제 : 쓰지 않게 된 `Member` import(관리자 글·댓글 테스트)
+- **설명**
+  - 강사 저장소 130-3 커밋(130강)과 같은 규칙으로 바꿨다. 이 저장소의 테스트는 번호와 사용자가 참조와 달라 참조 변경을 그대로 적용할 수 없어 직접 바꿨다. 작성자가 아닌 회원은 참조의 `user3` 대신 지금까지처럼 `user2` 다. 이 저장소에만 있는 관리자 글 개수 `t2` 도 바꿨다. (결정 사항 19)
+  - 그대로 둔 테스트 : apiKey·액세스 토큰·쿠키로 인증하는 과정 자체를 시험하는 테스트(내 정보 with apiKey Cookie, accessToken 우선, 재발급 등, 글 작성 with wrong apiKey 등)와 인증 정보 없는 요청 테스트. 이것들은 헤더·쿠키가 테스트의 내용이다.
+  - 작성자 글·댓글 테스트는 작성자를 DB 에서 찾던 코드 대신 작성자 아이디를 직접 적는다. 1번 글과 1번 댓글의 작성자는 초기 데이터(`BaseInitData`)에서 `user1` 이다.
+  - 모든 테스트(53개)가 통과한다.
