@@ -2027,7 +2027,7 @@
 
 ### 078-1 Ut.json 이 스프링의 ObjectMapper 사용
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/718bbf3abc72dc2386f99b8f70f278651bcbd082)**
 - **원인** : 077 의 `Ut.json` 은 `new ObjectMapper()` 로 따로 만든 객체를 쓴다. 이 객체에는 스프링부트가 `application.yaml` 의 잭슨 설정을 적용해 만든 `ObjectMapper` 의 설정이 없다. 앱 전체가 같은 JSON 규칙을 쓰도록 스프링의 것 하나로 통일한다(127강).
 - **작업**
   - 수정 : `AppConfig` — 정적 필드 `objectMapper`(`@Getter`)와, 스프링 빈을 받아 그 필드에 넣는 `@Autowired` setter 추가
@@ -2038,3 +2038,16 @@
   - 강의가 짚는 대로 객체 하나를 아끼려는 것이 아니다. 설정 파일의 잭슨 설정이 적용된 하나의 `ObjectMapper` 로 통일하려는 것이다.
   - 하지만 `standard` 패키지의 `Ut` 가 `global` 의 스프링 설정 클래스(`AppConfig`)를 알게 된 좋지 않은 구조다. 다음 단계에서 고친다.
   - 실행 확인 : 077 과 같은 응답이 나온다(`401-2`, `401-3`, `401-1`, `403-1`).
+
+### 078-2 Ut 가 AppConfig 를 모르게
+
+- **링크**
+- **원인** : 078-1 에서 `standard` 패키지의 `Ut` 가 `global.app.AppConfig` 를 import 한다. `standard` 의 클래스는 스프링도, 이 프로젝트의 다른 패키지도 몰라야 다른 프로젝트에 그대로 가져가 쓸 수 있다. 방향을 뒤집어, 스프링 쪽(`AppConfig`)이 `Ut` 에 `ObjectMapper` 를 넣어 준다(127강).
+- **작업**
+  - 수정 : `Ut.json` — `public static ObjectMapper objectMapper` 필드를 두고 그것을 쓴다. `AppConfig` import 삭제
+  - 수정 : `AppConfig` — `@PostConstruct` 메서드에서 `Ut.json.objectMapper = objectMapper` 로 넣는다
+- **설명**
+  - 강사 저장소 127-2 커밋(127강)과 같다. 테스트를 바꾸지 않았고 모두(53개) 통과한다.
+  - 이제 `src/main/java/com/back/standard` 안에는 `com.back` 의 다른 패키지를 import 하는 줄이 없다. 의존 방향은 `global → standard` 하나뿐이다.
+  - `@PostConstruct` 는 빈의 의존성 주입(`@Autowired` setter 포함)이 끝난 뒤 한 번 실행된다. 그래서 이때 `objectMapper` 에는 스프링의 객체가 들어 있다.
+  - 실행 확인 : `401-2`, `401-3`, `401-1`, `403-1` 응답이 078-1 과 같다.
