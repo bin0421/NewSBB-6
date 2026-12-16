@@ -2013,7 +2013,7 @@
 
 ### 077 Ut.json 도입
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/7a324f11a4d5e395d7d8c92573d734119dd812ed)**
 - **원인** : JSON 이 필요한 클래스마다 `ObjectMapper` 를 주입받고 `writeValueAsString` 의 예외를 신경 써야 한다. 어디서든 한 줄로 JSON 을 만들 수 있게 유틸 함수로 모은다(126강).
 - **작업**
   - 추가 : `Ut.json.toString(object)`, `Ut.json.toString(object, defaultValue)` — 객체를 JSON 문자열로 바꾼다. 실패하면 `defaultValue`(기본 `null`)
@@ -2024,3 +2024,17 @@
   - `Ut.jwt`(049) 처럼 정적 중첩 클래스로 묶어서, 쓰는 쪽에서 `Ut.json.toString(rsData)` 로 읽힌다.
   - 실행 확인 : 076-2 와 같은 응답이 나온다(`401-2`, `401-3`, `401-1`, `403-1`, 모두 `"data":null` 포함 한 줄 JSON, 한글 정상).
   - `new ObjectMapper()` 는 스프링부트가 설정 파일(`application.yaml`)의 잭슨 설정을 적용해 만든 객체와 다른 객체다. 다음 단계에서 스프링의 것으로 바꾼다.
+
+### 078-1 Ut.json 이 스프링의 ObjectMapper 사용
+
+- **링크**
+- **원인** : 077 의 `Ut.json` 은 `new ObjectMapper()` 로 따로 만든 객체를 쓴다. 이 객체에는 스프링부트가 `application.yaml` 의 잭슨 설정을 적용해 만든 `ObjectMapper` 의 설정이 없다. 앱 전체가 같은 JSON 규칙을 쓰도록 스프링의 것 하나로 통일한다(127강).
+- **작업**
+  - 수정 : `AppConfig` — 정적 필드 `objectMapper`(`@Getter`)와, 스프링 빈을 받아 그 필드에 넣는 `@Autowired` setter 추가
+  - 수정 : `Ut.json.toString` — `new ObjectMapper()` 를 지우고 `AppConfig.getObjectMapper()` 사용
+- **설명**
+  - 강사 저장소 127 커밋(127강)과 같다. 테스트를 바꾸지 않았고 모두(53개) 통과한다.
+  - 정적 필드에 빈을 넣는 방법은 `AppConfig.environment`(54강)와 같다.
+  - 강의가 짚는 대로 객체 하나를 아끼려는 것이 아니다. 설정 파일의 잭슨 설정이 적용된 하나의 `ObjectMapper` 로 통일하려는 것이다.
+  - 하지만 `standard` 패키지의 `Ut` 가 `global` 의 스프링 설정 클래스(`AppConfig`)를 알게 된 좋지 않은 구조다. 다음 단계에서 고친다.
+  - 실행 확인 : 077 과 같은 응답이 나온다(`401-2`, `401-3`, `401-1`, `403-1`).
