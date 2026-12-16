@@ -2088,10 +2088,26 @@
 
 ### 081-1 @WithUserDetails 적용 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/afcb2b7719ffb895cea9fd7005ac332284b32d75)**
 - **원인** : 인증 과정 자체를 시험하지 않는 테스트도 매번 회원을 찾고 apiKey 를 꺼내 `Authorization` 헤더를 붙인다. 스프링 시큐리티 테스트의 `@WithUserDetails("아이디")` 를 쓰면 테스트가 그 회원으로 인증된 상태로 시작한다(130강).
 - **작업**
   - 수정 : 관리자 회원 다건조회 테스트 `t1` — `@WithUserDetails("admin")` 을 붙이고, 회원 조회·apiKey·`Authorization` 헤더 코드 삭제
 - **설명**
   - 강사 저장소 130 커밋(130강)과 같다. 먼저 테스트 하나에만 적용해 본다.
   - 실패 이유 : `@WithUserDetails` 는 `UserDetailsService` 빈으로 회원을 불러와 시큐리티 컨텍스트에 넣는다. 이 앱은 그 구현체를 만들지 않아, 스프링부트가 기본으로 만든 메모리 사용자 저장소에서 `admin` 을 찾다가 `UsernameNotFoundException: user not found` 가 난다. 테스트는 `Unable to create SecurityContext using @WithUserDetails(... value="admin")` 로 실패한다. 강의가 보여 주는 중간 단계라 (실패) 로 커밋한다. (결정 사항 19)
+
+### 081-2 UserDetailsService 구현
+
+- **링크**
+- **원인** : `@WithUserDetails` 가 회원을 불러올 `UserDetailsService` 구현체가 없다(130강).
+- **작업**
+  - 추가 : `CustomUserDetailsService` — `loadUserByUsername(username)` 이 `MemberService.findByUsername` 으로 회원을 찾아 `SecurityUser`(id, username, 이름, 권한)로 돌려준다. 없으면 `UsernameNotFoundException`
+  - 추가 : `Member.getAuthorities()` — 관리자면 `ROLE_ADMIN` 을 담은 권한 목록
+  - 수정 : `CustomAuthenticationFilter` — 필터 안에서 만들던 권한 목록(069)을 `member.getAuthorities()` 로 바꿈
+- **설명**
+  - 강사 저장소 130-2 커밋(130강)과 같다. 081-1 의 테스트가 통과하고, 모든 테스트(53개)가 통과한다.
+  - 권한을 정하는 규칙이 `Member` 한 곳에 모였다. 필터와 `CustomUserDetailsService` 가 같은 규칙을 쓴다.
+  - REST API 에서는 우리 필터가 인증을 직접 하므로, 실제 요청에서는 `UserDetailsService` 를 쓰지 않는다. 원래는 폼 로그인에서 아이디로 회원을 찾아 비밀번호를 비교하는 데 쓰인다. 이 앱에서는 `@WithUserDetails` 테스트를 위해 둔다.
+  - 실행 확인
+    - 앱 시작 로그의 `Using generated security password: ...` 가 사라졌다. 이 줄은 `UserDetailsService` 빈이 없을 때 스프링부트가 메모리 사용자(`user`)를 만들며 남기던 것이다. (081-1 상태 로그에는 1번, 이 단계 로그에는 0번)
+    - `Bearer admin` 으로 관리자 회원 목록 `200`, 글 개수 `{"all":3}`, `Bearer user1` 로 관리자 API `403-1` 은 그대로다
