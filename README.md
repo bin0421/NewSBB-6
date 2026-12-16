@@ -1970,7 +1970,7 @@
 
 ### 075 내 정보 Bearer 형식 아님 테스트 추가
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/40661eae23c2c18dd590e1510f667a1c3c62385f)**
 - **원인** : 125강은 필터가 직접 쓰는 오류 응답을 잭슨으로 만들도록 바꾼다. 바꾸기 전에 필터의 오류 응답이 지금처럼 나오는지 지켜 줄 테스트를 먼저 둔다(125강).
 - **작업**
   - 추가 : 회원 테스트 `t15`("Authorization 헤더가 Bearer 형식이 아닐 때 오류") — `Authorization: key` 로 내 정보를 요청하면 401, `401-2`, "Authorization 헤더가 Bearer 형식이 아닙니다."
@@ -1978,3 +1978,20 @@
   - 강사 저장소 125 커밋(125강)의 테스트와 같다. 번호만 이 저장소에 맞게 `t15` 로 했다.
   - 이미 되는 동작이라 처음부터 통과한다. 81강(048)처럼 한 커밋으로 한다. (결정 사항 19)
   - 글 작성 `t14` 가 같은 오류를 글 작성에서 확인한다. 이 테스트는 GET 요청, 그리고 로그인해야 하는 회원 API 에서도 필터가 먼저 같은 오류를 내는지 확인한다.
+
+### 076-1 필터 실패 응답을 잭슨으로
+
+- **링크**
+- **원인** : 필터가 오류 응답 JSON 을 문자열 틀(`"""..."""`)에 값을 끼워 직접 만든다. 메시지에 `"` 같은 문자가 들어가면 JSON 이 깨질 수 있다. 객체를 JSON 으로 바꾸는 일은 잭슨(`ObjectMapper`)에 맡긴다(125강).
+- **작업**
+  - 수정 : `CustomAuthenticationFilter`
+    - `ObjectMapper` 주입
+    - 실패 응답 본문
+      - 이전 : 문자열 틀에 `resultCode`, `msg` 를 끼워 넣음
+      - 이후 : `objectMapper.writeValueAsString(rsData)`
+- **설명**
+  - 강사 저장소 125-2 커밋(125강)과 같다. 테스트를 바꾸지 않았고 모두(53개) 통과한다.
+  - `ObjectMapper` 는 스프링부트 4(잭슨 3)의 `tools.jackson.databind.ObjectMapper` 다. 스프링이 만들어 둔 빈을 주입받는다.
+  - 응답 본문은 컨트롤러가 돌려주는 `RsData` 와 같은 모양이 된다. 이전과 달리 `"data":null` 이 함께 오고, 줄바꿈 없이 한 줄이다. `statusCode` 는 `@JsonIgnore` 라 나오지 않는다.
+  - 실행 확인 : `Authorization: key` 로 내 정보 → `401` / `Content-Type: application/json;charset=UTF-8` / `{"resultCode":"401-2","msg":"Authorization 헤더가 Bearer 형식이 아닙니다.","data":null}`. 없는 apiKey → `401-3` 도 같은 모양이다.
+  - 시큐리티가 만드는 401·403 응답(`SecurityConfig`)은 아직 문자열 틀이다. 다음 단계에서 바꾼다.
