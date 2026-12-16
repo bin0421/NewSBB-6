@@ -2132,7 +2132,7 @@
 
 ### 082-1 쿠키 속성 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/8170174102d85d2b38cd96351ecb3f5eb861aceb)**
 - **원인** : 131강은 인증 쿠키에 `Secure`, `SameSite=Strict`, 만료 1년을 더한다. 강사 저장소에는 테스트가 없다. 이 저장소는 로그인 응답의 쿠키 속성을 먼저 테스트로 적는다. (결정 사항 19)
 - **작업**
   - 수정 : 로그인 테스트 `t3` — `apiKey`, `accessToken` 쿠키 각각에 다음 검사를 추가
@@ -2143,3 +2143,21 @@
 - **설명**
   - 실패 이유 : 지금 쿠키에는 도메인·Secure·SameSite·만료 설정이 없어 첫 검사에서 `expected: "localhost" but was: null` 로 실패한다.
   - 로그아웃 테스트 `t9` 의 `getMaxAge()` 가 `0`(쿠키 삭제)인 검사는 그대로 둔다. 값이 빈 쿠키는 계속 바로 삭제되어야 한다.
+
+### 082-2 쿠키 Secure·SameSite·만료 1년
+
+- **링크**
+- **원인** : 082-1 테스트가 인증 쿠키의 도메인·Secure·SameSite·만료 1년을 요구한다(131강).
+- **작업**
+  - 수정 : `Rq.setCookie`
+    - 추가 : `setDomain("localhost")`, `setSecure(true)`, `setAttribute("SameSite", "Strict")`
+    - 만료 : 값이 비면 `setMaxAge(0)`(삭제), 아니면 `setMaxAge(60 * 60 * 24 * 365)`(1년)
+- **설명**
+  - 강사 저장소 131 커밋(131강)과 같다. 082-1 테스트가 통과하고, 모든 테스트(53개)가 통과한다.
+  - `Secure` : HTTPS 요청에만 쿠키를 보낸다. 브라우저는 `localhost` 는 HTTP 라도 안전한 곳으로 봐서, 개발 중에도 쿠키가 동작한다.
+  - `SameSite=Strict` : 다른 사이트에서 시작된 요청에는 쿠키를 보내지 않는다. CSRF 를 막는다(98강).
+  - 만료 1년 : 이전에는 만료가 없어 브라우저를 닫으면 사라지는 세션 쿠키였다. 이제 브라우저를 닫아도 로그인이 유지된다. 액세스 토큰 자체는 JWT 안의 만료(20분)가 지나면 apiKey 로 재발급된다.
+  - `Domain=localhost` 는 로컬 개발용 값이다. 실제 배포 때는 서비스 도메인으로 바꿔야 한다.
+  - 실행 확인
+    - 로그인 → `Set-Cookie: apiKey=...; Expires=...(1년 뒤); Max-Age=31536000; Domain=localhost; Path=/; Secure; HttpOnly; SameSite=Strict` (`accessToken` 도 같음)
+    - 로그아웃 → `Set-Cookie: apiKey=; Expires=Thu, 01 Jan 1970 ...; Domain=localhost; Path=/; Secure; HttpOnly; SameSite=Strict` (지울 때도 같은 도메인·경로로 보내야 브라우저가 같은 쿠키로 보고 지운다)
