@@ -1952,3 +1952,18 @@
   - 실행 확인
     - `Bearer user1` 로 내 정보 → `200`, `Bearer user2` 로 글 작성 → `201`, user1 의 글 삭제 → `403-2`, 인증 정보 없이 글 작성 → 시큐리티가 `401-1`
     - `Bearer user2 wrong-access-token` → `200` 과 함께 `Set-Cookie: accessToken=<JWT>`, `Authorization: <JWT>` 가 한 번씩 온다. 재발급 코드는 이제 필터에만 있다. (072-2 까지는 필터와 `Rq.getActor()` 둘 다 재발급 코드를 갖고 있었다)
+
+### 074 Rq 의 사용자를 시큐리티 컨텍스트에서 복원
+
+- **링크**
+- **원인** : 067 부터 필터는 인증한 사용자를 시큐리티 컨텍스트에 `SecurityUser` 로 넣는다. 073 에서는 같은 사용자를 `Rq` 의 필드에도 한 번 더 넣었다. 시큐리티 컨텍스트에 이미 있으니 `Rq` 는 거기서 꺼내 쓰면 된다(123강).
+- **작업**
+  - 수정 : `Rq`
+    - 이전 : `@RequestScope`, 필드 `actor` 와 `@Getter`·`@Setter`
+    - 이후 : `getActor()` 가 `SecurityContextHolder` 의 인증 정보에서 `SecurityUser` 를 꺼내 `new Member(id, username, name)` 으로 복원한다. 인증 정보가 없으면 `null`. `@RequestScope` 제거
+  - 수정 : `CustomAuthenticationFilter` — `rq.setActor(member)` 삭제
+- **설명**
+  - 강사 저장소 123 커밋(123강)과 같다. 테스트를 바꾸지 않았고 모두(52개) 통과한다.
+  - `Rq` 가 다시 요청별 값을 필드에 갖지 않으므로 `@RequestScope` 가 필요 없다(022, 35강과 같은 이유). 시큐리티 컨텍스트는 요청마다 따로 있다(124강). 그래서 싱글톤 `Rq` 가 꺼내도 지금 요청의 사용자가 나온다.
+  - 복원한 `Member` 는 068 에서 `SecurityUser` 에 넣은 id·username·이름만 가진 객체다. DB 를 조회하지 않는다. 글 작성자 확인이나 내 정보처럼 더 필요한 곳은 지금처럼 id 로 다시 조회한다.
+  - 실행 확인 : 073 과 같다. `Bearer user1` 로 내 정보 `200`, `Bearer user2` 로 글 작성 `201`, user1 의 글 삭제 `403-2`, 인증 정보 없이 글 작성 `401-1`, 잘못된 액세스 토큰이면 재발급 쿠키·헤더가 온다.
