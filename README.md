@@ -2114,7 +2114,7 @@
 
 ### 081-3 나머지 테스트에 @WithUserDetails 적용
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/35b1e7a9fe9613c6f623d19c95c2ccb62081a068)**
 - **원인** : 081-2 로 `@WithUserDetails` 가 동작한다. 인증 과정 자체를 시험하지 않는 나머지 테스트에도 적용해 반복되는 인증 준비 코드를 없앤다(130강).
 - **작업**
   - 수정 : 테스트 19개에 `@WithUserDetails("아이디")` 를 붙이고, 회원 조회·apiKey·`Authorization` 헤더 코드 삭제
@@ -2129,3 +2129,17 @@
   - 그대로 둔 테스트 : apiKey·액세스 토큰·쿠키로 인증하는 과정 자체를 시험하는 테스트(내 정보 with apiKey Cookie, accessToken 우선, 재발급 등, 글 작성 with wrong apiKey 등)와 인증 정보 없는 요청 테스트. 이것들은 헤더·쿠키가 테스트의 내용이다.
   - 작성자 글·댓글 테스트는 작성자를 DB 에서 찾던 코드 대신 작성자 아이디를 직접 적는다. 1번 글과 1번 댓글의 작성자는 초기 데이터(`BaseInitData`)에서 `user1` 이다.
   - 모든 테스트(53개)가 통과한다.
+
+### 082-1 쿠키 속성 테스트 추가 (실패)
+
+- **링크**
+- **원인** : 131강은 인증 쿠키에 `Secure`, `SameSite=Strict`, 만료 1년을 더한다. 강사 저장소에는 테스트가 없다. 이 저장소는 로그인 응답의 쿠키 속성을 먼저 테스트로 적는다. (결정 사항 19)
+- **작업**
+  - 수정 : 로그인 테스트 `t3` — `apiKey`, `accessToken` 쿠키 각각에 다음 검사를 추가
+    - `getDomain()` 이 `localhost`
+    - `getSecure()` 가 `true`
+    - `getAttribute("SameSite")` 가 `Strict`
+    - `getMaxAge()` 가 1년(`60 * 60 * 24 * 365` 초)
+- **설명**
+  - 실패 이유 : 지금 쿠키에는 도메인·Secure·SameSite·만료 설정이 없어 첫 검사에서 `expected: "localhost" but was: null` 로 실패한다.
+  - 로그아웃 테스트 `t9` 의 `getMaxAge()` 가 `0`(쿠키 삭제)인 검사는 그대로 둔다. 값이 빈 쿠키는 계속 바로 삭제되어야 한다.

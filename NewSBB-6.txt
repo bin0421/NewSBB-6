@@ -482,3 +482,4 @@ NewSBB-6 진행 기록
 2026-12-15  081-1 @WithUserDetails 적용 (실패)
 2026-12-15  081-2 UserDetailsService 구현
 2026-12-15  081-3 나머지 테스트에 @WithUserDetails 적용
+2026-12-15  082-1 쿠키 속성 테스트 추가 (실패)
