@@ -2164,7 +2164,7 @@
 
 ### 083-1 CORS 사전 요청 테스트 추가 (실패)
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/d4142dde6a961ca9378310fad1abd45d82bf8429)**
 - **원인** : 브라우저는 다른 오리진(예: `http://localhost:3000` 의 프론트엔드)에서 JSON 을 POST 하기 전에 같은 주소로 `OPTIONS` 사전 요청(preflight)을 보낸다. 이 요청에는 인증 쿠키·헤더가 실리지 않는다. 지금 CORS 설정은 스프링 MVC 의 `WebMvcConfig` 에만 있고, 시큐리티는 그보다 앞에서 `/api/*/**` 의 인증되지 않은 요청을 막는다. 그래서 사전 요청이 401 로 막힌다. 강사 저장소에는 테스트가 없다. 이 저장소는 먼저 테스트로 적는다(132강, 결정 사항 19).
 - **작업**
   - 추가 : 글 테스트 `t18`("글 작성 CORS 사전 요청, 허용된 오리진") — `Origin: http://localhost:3000`, `Access-Control-Request-Method: POST` 로 `OPTIONS /api/v1/posts` → `200`, `Access-Control-Allow-Origin: http://localhost:3000`, `Access-Control-Allow-Credentials: true`
@@ -2174,3 +2174,21 @@
   - 실행 확인 (실제 서버)
     - 허용된 오리진의 `OPTIONS /api/v1/posts`(POST·GET 모두) → `401` / `401-1`. 브라우저는 사전 요청이 실패하면 본 요청을 보내지 않는다
     - 누구나 볼 수 있는 `GET /api/v1/posts/1` 에 `Origin: http://localhost:3000` 를 붙인 단순 요청 → `200` 과 `Access-Control-Allow-Origin` 헤더. 시큐리티를 통과한 요청에는 `WebMvcConfig` 의 CORS 설정이 적용된다
+
+### 083-2 시큐리티 CORS 설정
+
+- **링크**
+- **원인** : CORS 는 시큐리티가 인증·인가를 보기 전에 처리해야 사전 요청이 막히지 않는다. CORS 설정을 시큐리티로 옮긴다(132강).
+- **작업**
+  - 수정 : `SecurityConfig`
+    - `.cors(cors -> cors.configurationSource(corsConfigurationSource()))`
+    - `corsConfigurationSource()` 빈 추가 — `/api/**` 에 허용 오리진 `https://cdpn.io`, `http://localhost:3000` / 메서드 `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` / 헤더 모두 / 자격 증명(쿠키) 허용
+  - 삭제 : `WebMvcConfig` (스프링 MVC 의 CORS 설정, 시큐리티 설정과 중복)
+- **설명**
+  - 강사 저장소 132 커밋(132강)과 같다. 083-1 테스트가 통과하고, 모든 테스트(55개)가 통과한다.
+  - 시큐리티의 `CorsFilter` 가 필터 체인 앞쪽에서 사전 요청에 직접 응답한다. 사전 요청은 인증 필터나 `authorizeHttpRequests` 까지 가지 않는다.
+  - 자격 증명을 허용(`allowCredentials(true)`)할 때는 오리진을 `*` 로 둘 수 없어 오리진을 하나씩 적는다.
+  - 실행 확인 (실제 서버)
+    - 허용된 오리진의 `OPTIONS /api/v1/posts`(POST) → `200`, `Access-Control-Allow-Origin: http://localhost:3000`, `Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS`, `Access-Control-Allow-Headers: Content-Type`, `Access-Control-Allow-Credentials: true`
+    - 허용되지 않은 오리진 → `403` / 본문 `Invalid CORS request`
+    - `GET /api/v1/posts/1` 단순 요청 → 083-1 때와 같이 `200` 과 CORS 헤더
