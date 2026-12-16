@@ -1981,7 +1981,7 @@
 
 ### 076-1 필터 실패 응답을 잭슨으로
 
-- **링크**
+- **[링크](https://github.com/bin0421/NewSBB-6/commit/28e9c83dd7f9a8d47b145b9ddb55ada08e484ad5)**
 - **원인** : 필터가 오류 응답 JSON 을 문자열 틀(`"""..."""`)에 값을 끼워 직접 만든다. 메시지에 `"` 같은 문자가 들어가면 JSON 이 깨질 수 있다. 객체를 JSON 으로 바꾸는 일은 잭슨(`ObjectMapper`)에 맡긴다(125강).
 - **작업**
   - 수정 : `CustomAuthenticationFilter`
@@ -1995,3 +1995,18 @@
   - 응답 본문은 컨트롤러가 돌려주는 `RsData` 와 같은 모양이 된다. 이전과 달리 `"data":null` 이 함께 오고, 줄바꿈 없이 한 줄이다. `statusCode` 는 `@JsonIgnore` 라 나오지 않는다.
   - 실행 확인 : `Authorization: key` 로 내 정보 → `401` / `Content-Type: application/json;charset=UTF-8` / `{"resultCode":"401-2","msg":"Authorization 헤더가 Bearer 형식이 아닙니다.","data":null}`. 없는 apiKey → `401-3` 도 같은 모양이다.
   - 시큐리티가 만드는 401·403 응답(`SecurityConfig`)은 아직 문자열 틀이다. 다음 단계에서 바꾼다.
+
+### 076-2 시큐리티 401·403 응답을 잭슨으로
+
+- **링크**
+- **원인** : 시큐리티 설정의 401·403 응답(070-3)도 문자열 틀로 JSON 을 만든다. 필터처럼 `RsData` 객체를 잭슨으로 바꾼다(125강).
+- **작업**
+  - 수정 : `SecurityConfig`
+    - `ObjectMapper` 주입
+    - `authenticationEntryPoint` 의 본문 : `objectMapper.writeValueAsString(new RsData<Void>("401-1", "로그인 후 이용해주세요."))`
+    - `accessDeniedHandler` 의 본문 : `objectMapper.writeValueAsString(new RsData<Void>("403-1", "권한이 없습니다."))`
+- **설명**
+  - 강사 저장소 125-3 커밋(125강)과 같다. 테스트를 바꾸지 않았고 모두(53개) 통과한다.
+  - 이제 컨트롤러, 필터, 시큐리티가 만드는 실패 응답이 모두 같은 `RsData` 모양(`resultCode`, `msg`, `data`)이다.
+  - 실행 확인 : 인증 정보 없이 내 정보 → `401` / `{"resultCode":"401-1","msg":"로그인 후 이용해주세요.","data":null}`, `Bearer user1` 로 관리자 회원 목록 → `403` / `{"resultCode":"403-1","msg":"권한이 없습니다.","data":null}`. 둘 다 `application/json;charset=UTF-8` 이고 한글이 정상이다.
+  - 인증 정보 없이 보호된 API 를 부르면 응답에 `Set-Cookie: JSESSIONID=...` 가 붙는다. 시큐리티가 로그인 뒤 돌아갈 요청을 세션에 저장하기 때문이다. 080(129강)에서 다시 본다.
